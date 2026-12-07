@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chaar Bagh v2 — Room Expense & Reserve Manager</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        bagh: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 animate-fade-in">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6 leading-relaxed">Are you sure?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4-Digit PIN Login Modal -->
+    <div id="pin-login-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 animate-fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-bagh-100 text-bagh-700 flex items-center justify-center">
+                        <i class="fa-solid fa-key text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">4-Digit PIN Login</h3>
+                        <p id="pin-login-subtitle" class="text-xs text-slate-500">Sign in to your roommate account</p>
+                    </div>
+                </div>
+                <button onclick="closePinLoginModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form onsubmit="submitMemberPinLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Select Member</label>
+                    <select id="pin-login-member" onchange="updatePinLoginHint()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-bagh-500">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Enter 4-Digit PIN *</label>
+                    <input type="password" id="pin-login-input" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="••••"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-bagh-500 outline-none text-center text-2xl tracking-[0.5em] font-extrabold">
+                    <p id="pin-login-hint" class="text-[11px] text-slate-400 mt-1.5 text-center">Default PIN for new accounts: <span class="font-mono font-bold text-slate-600">1111</span></p>
+                </div>
+
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-bagh-600 hover:bg-bagh-700 text-white text-sm font-bold shadow-sm transition">
+                        Sign In With PIN
+                    </button>
+                    <button type="button" onclick="quickSignInSelectedMember()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                        Quick Fill
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Self-Split / Transfer Own Verified Contribution Modal -->
+    <div id="self-split-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                        <i class="fa-solid fa-code-branch text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Split / Transfer Contribution</h3>
+                        <p class="text-xs text-slate-500">Transfer part or all of your verified entry to another member</p>
+                    </div>
+                </div>
+                <button onclick="closeSelfSplitModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1 mb-4">
+                <div class="flex justify-between">
+                    <span class="text-slate-500">From You:</span>
+                    <strong id="self-split-from" class="text-slate-900">—</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Entry:</span>
+                    <strong id="self-split-desc" class="text-slate-800 truncate max-w-[200px]">—</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Verified Amount:</span>
+                    <strong id="self-split-orig" class="text-indigo-700">0.00 EGP</strong>
+                </div>
+            </div>
+
+            <form onsubmit="submitSelfSplitTransfer(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Transfer To Roommate *</label>
+                    <select id="self-split-to" required onchange="updateSelfSplitPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Amount to Transfer (EGP) *</label>
+                    <div class="relative">
+                        <input type="number" id="self-split-amount" step="0.01" min="0.01" required oninput="updateSelfSplitPreview()"
+                            class="w-full pl-3.5 pr-12 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-extrabold">
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">EGP</span>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs space-y-1.5">
+                    <p class="font-bold text-indigo-900 uppercase text-[10px] tracking-wider">Preview After Transfer:</p>
+                    <div class="flex justify-between text-slate-700">
+                        <span>Your remaining entry:</span>
+                        <strong id="self-split-rem-val" class="text-slate-900">0.00 EGP</strong>
+                    </div>
+                    <div class="flex justify-between text-indigo-800">
+                        <span id="self-split-to-label">Recipient gets:</span>
+                        <strong id="self-split-to-val" class="text-indigo-700">0.00 EGP</strong>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeSelfSplitModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                        <i class="fa-solid fa-check mr-1"></i> Transfer Now
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Top Header Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleMobileSidebar()" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition" aria-label="Toggle Dashboard">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-bagh-700 via-bagh-600 to-teal-600 text-white flex items-center justify-center shadow-sm">
+                    <i class="fa-solid fa-leaf text-base"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-display text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-none">Chaar Bagh</h1>
+                        <span class="px-2 py-0.5 rounded-md bg-bagh-50 text-bagh-700 border border-bagh-200 text-[10px] font-bold uppercase tracking-wider">v2 • 8 Members • EGP</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 font-medium mt-0.5">Baithul Maal • Wi-Fi • Gas • Room Rent • Reserve Money</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Month Cycle Selector -->
+                <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200/80">
+                    <i class="fa-regular fa-calendar text-bagh-600 text-xs"></i>
+                    <div class="flex flex-col">
+                        <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">Month</span>
+                        <select id="cycle-selector" onchange="changeSelectedCycle(this.value)" class="bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer mt-0.5">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Signed-In Member / PIN Login Button -->
+                <button onclick="openPinLoginModal()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-800 transition">
+                    <span id="header-user-avatar" class="w-6 h-6 rounded-full bg-slate-800 text-white text-[11px] flex items-center justify-center font-extrabold">M</span>
+                    <span id="header-user-name">Muhammed VP</span>
+                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] text-bagh-700 font-extrabold">PIN</span>
+                </button>
+
+                <!-- Live Sync Pill -->
+                <div id="live-sync-pill" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600">
+                    <span id="live-sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span id="live-sync-text">Connecting...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Backdrop for Left Dashboard -->
+    <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
+
+    <!-- Main Shell: Left Dashboard Sidebar + Right Workspace -->
+    <div class="flex-grow max-w-[1440px] w-full mx-auto flex flex-col lg:flex-row">
+
+        <!-- LEFT DASHBOARD SIDEBAR -->
+        <aside id="left-dashboard" class="fixed lg:static inset-y-0 left-0 z-40 w-72 shrink-0 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between p-4">
+            <div class="space-y-5 overflow-y-auto">
+                <!-- Signed-In Roommate Summary -->
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div id="dash-user-avatar" class="w-10 h-10 rounded-xl bg-slate-800 text-white font-extrabold text-sm flex items-center justify-center shrink-0">M</div>
+                        <div class="min-w-0">
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Logged In Via PIN</p>
+                            <p id="dash-user-name" class="text-xs font-extrabold text-slate-900 truncate">Muhammed VP</p>
+                            <p id="dash-user-role" class="text-[10px] font-semibold text-bagh-700">Roommate</p>
+                        </div>
+                    </div>
+                    <button onclick="openPinLoginModal()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-700 shrink-0">
+                        Switch
+                    </button>
+                </div>
+
+                <!-- Dashboard Navigation Menu (Add Expense First) -->
+                <div>
+                    <p class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Dashboard Menu</p>
+                    <nav class="space-y-1">
+                        <button onclick="switchView('add-expense')" id="nav-add-expense" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition bg-bagh-600 text-white shadow-xs">
+                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-circle-plus w-4 text-center"></i> Add Expense</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-bagh-700 text-bagh-100">Pocket 1st</span>
+                        </button>
+                        <button onclick="switchView('home')" id="nav-home" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100">
+                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-house w-4 text-center"></i> Home Preface</span>
+                            <span class="text-[10px] text-slate-400">4 Sections</span>
+                        </button>
+                        <button onclick="switchView('profile')" id="nav-profile" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100">
+                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-id-card w-4 text-center"></i> Personal Profiles</span>
+                            <span class="text-[10px] text-slate-400">PIN & Debt</span>
+                        </button>
+                        <button onclick="switchView('reserve')" id="nav-reserve" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100">
+                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-vault w-4 text-center"></i> Reserve Money</span>
+                            <span class="text-[10px] text-indigo-600 font-extrabold">Rollover</span>
+                        </button>
+                        <button onclick="switchView('queue')" id="nav-queue" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100">
+                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-list-check w-4 text-center"></i> Verification Queue</span>
+                            <span id="nav-pending-count" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">0</span>
+                        </button>
+                        <button onclick="switchView('admin')" id="nav-admin" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100">
+                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-shield-halved w-4 text-center"></i> Masroor Admin</span>
+                            <span id="nav-admin-badge" class="text-[10px] font-bold text-slate-400">Rates & Exempt</span>
+                        </button>
+                        <button onclick="switchView('settlement')" id="nav-settlement" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100">
+                            <span class="flex items-center gap-2.5"><i class="fa-solid fa-scale-balanced w-4 text-center"></i> Month-End Split</span>
+                            <span class="text-[10px] text-slate-400">8 Way</span>
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- 8 Roommates Quick Roster -->
+                <div>
+                    <p class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Chaar Bagh Members (8)</p>
+                    <div id="sidebar-members-list" class="space-y-1 text-xs">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 text-[11px] text-slate-400">
+                Admin: <strong class="text-slate-700">Masroor</strong> • All amounts in <strong>EGP</strong>
+            </div>
+        </aside>
+
+        <!-- RIGHT WORKSPACE AREA -->
+        <main class="flex-grow p-4 sm:p-6 lg:p-8 space-y-6 min-w-0">
+
+            <!-- =============================================================== -->
+            <!-- VIEW 1: ADD EXPENSE (FIRST IN DASHBOARD, POCKET MONEY DEFAULT)  -->
+            <!-- =============================================================== -->
+            <section id="view-add-expense" class="view-section space-y-6 animate-fade-in">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs max-w-4xl">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900">Add Expense & Section Contribution</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Pocket money is selected by default • Wi-Fi & Gas support multiple entries per month • Goes to Verification Queue</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+                            Default: Out-of-Pocket Money
+                        </span>
+                    </div>
+
+                    <form onsubmit="handleAddExpenseSubmit(event)" class="space-y-5">
+                        <!-- 4 Main Sections -->
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">1. Choose Section *</label>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                <button type="button" onclick="selectSection('Baithul Maal')" id="sec-btn-Baithul Maal" class="sec-choice-btn p-3.5 rounded-xl border-2 border-bagh-600 bg-bagh-50/70 text-left transition">
+                                    <i class="fa-solid fa-basket-shopping text-bagh-600 text-base mb-1 block"></i>
+                                    <span class="text-xs font-extrabold text-slate-900 block">Baithul Maal</span>
+                                    <span class="text-[10px] text-slate-500">Room purchases</span>
+                                </button>
+                                <button type="button" onclick="selectSection('Wi-Fi')" id="sec-btn-Wi-Fi" class="sec-choice-btn p-3.5 rounded-xl border border-slate-200 hover:border-cyan-400 text-left transition">
+                                    <i class="fa-solid fa-wifi text-cyan-600 text-base mb-1 block"></i>
+                                    <span class="text-xs font-extrabold text-slate-900 block">Wi-Fi</span>
+                                    <span id="hint-fixed-wifi" class="text-[10px] text-cyan-700 font-semibold">1x, 2x, 3x+/mo</span>
+                                </button>
+                                <button type="button" onclick="selectSection('Gas')" id="sec-btn-Gas" class="sec-choice-btn p-3.5 rounded-xl border border-slate-200 hover:border-orange-400 text-left transition">
+                                    <i class="fa-solid fa-fire-flame-simple text-orange-500 text-base mb-1 block"></i>
+                                    <span class="text-xs font-extrabold text-slate-900 block">Gas</span>
+                                    <span id="hint-fixed-gas" class="text-[10px] text-orange-700 font-semibold">1x, 2x, 3x+/mo</span>
+                                </button>
+                                <button type="button" onclick="selectSection('Room Rent')" id="sec-btn-Room Rent" class="sec-choice-btn p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 text-left transition">
+                                    <i class="fa-solid fa-building text-indigo-600 text-base mb-1 block"></i>
+                                    <span class="text-xs font-extrabold text-slate-900 block">Room Rent</span>
+                                    <span id="hint-fixed-rent" class="text-[10px] text-indigo-700 font-semibold">Monthly fixed</span>
+                                </button>
+                            </div>
+                            <input type="hidden" id="exp-section" value="Baithul Maal">
+                        </div>
+
+                        <!-- Admin Fixed Reference Banner (Shown for Wi-Fi, Gas, Room Rent if set) -->
+                        <div id="fixed-rate-banner" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span id="fixed-rate-text" class="font-semibold text-slate-700">Admin fixed amount: —</span>
+                            <button type="button" onclick="applyFixedRateToAmount()" id="apply-fixed-rate-btn" class="px-3 py-1 rounded-lg bg-slate-800 text-white font-bold text-[11px] hover:bg-slate-900">
+                                Use Admin Fixed Amount
+                            </button>
+                        </div>
+
+                        <!-- Payment Source (Out-of-Pocket Default) & Contributor -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">2. Payment Source *</label>
+                                <select id="exp-source" onchange="toggleSourceMember()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold outline-none focus:ring-2 focus:ring-bagh-500">
+                                    <option value="Out-of-Pocket" selected>👛 Pocket Money (Default)</option>
+                                    <option value="Reserve Money">🏦 Reserve Money (Early Pool)</option>
+                                </select>
+                            </div>
+
+                            <div id="exp-contributor-wrap">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">3. Who Paid / Contributed? *</label>
+                                <select id="exp-contributor" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-bagh-500">
+                                    <!-- Populated dynamically -->
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">4. Date *</label>
+                                <input type="date" id="exp-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-bagh-500">
+                            </div>
+                        </div>
+
+                        <!-- Amount & Description -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">5. Amount Contributed / Expense (EGP) *</label>
+                                <div class="relative">
+                                    <input type="number" id="exp-amount" step="0.01" min="0.01" required placeholder="0.00"
+                                        class="w-full pl-3.5 pr-12 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-bagh-500 outline-none text-sm font-extrabold">
+                                    <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">EGP</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">6. Details / Note</label>
+                                <input type="text" id="exp-note" placeholder="e.g., 2nd gas cylinder of month, or groceries"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-bagh-500 outline-none text-sm">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-bagh-600 hover:bg-bagh-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Submit to Verification Queue</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- VIEW 2: HOME PREFACE (CURRENT STATUS ACROSS 4 SECTIONS)         -->
+            <!-- =============================================================== -->
+            <section id="view-home" class="view-section hidden space-y-6 animate-fade-in">
+                <div class="bg-gradient-to-r from-bagh-900 via-bagh-800 to-teal-800 text-white rounded-2xl p-6 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-bagh-100 text-[11px] font-bold uppercase tracking-wider">Home Preface</span>
+                            <h2 class="text-2xl font-extrabold mt-1">Chaar Bagh Four-Section Status</h2>
+                            <p id="home-cycle-subtitle" class="text-xs text-bagh-100 mt-1">Month: — • Pocket money is primary; Reserve Money rolls over monthly</p>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-xs rounded-2xl px-4 py-3 border border-white/15 text-right">
+                            <span class="text-[10px] uppercase tracking-wider text-bagh-200 block font-bold">Total Verified (4 Sections)</span>
+                            <span id="home-grand-total" class="text-xl font-extrabold">0.00 EGP</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Sections Grid: Baithul Maal, Wi-Fi, Gas, Room Rent -->
+                <div id="home-four-sections-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Populated dynamically -->
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- VIEW 3: PERSONAL PROFILES (PIN, AVATAR, PREFACE, SELF-SPLIT, DEBT) -->
+            <!-- =============================================================== -->
+            <section id="view-profile" class="view-section hidden space-y-6 animate-fade-in">
+                <!-- Member Selector Tabs -->
+                <div id="profile-member-tabs" class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- Selected Profile Content -->
+                <div id="personal-profile-container" class="space-y-6">
+                    <!-- Populated dynamically -->
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- VIEW 4: RESERVE MONEY (EARLY DEPOSITS + MONTH-END ROLLOVER)     -->
+            <!-- =============================================================== -->
+            <section id="view-reserve" class="view-section hidden space-y-6 animate-fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Add Reserve Money Form -->
+                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs h-fit">
+                        <h3 class="text-lg font-bold text-slate-900 mb-1">Add Reserve Money</h3>
+                        <p class="text-xs text-slate-500 mb-4">Deposit early; included in calculations and any leftover balance rolls forward to next month.</p>
+
+                        <form onsubmit="handleAddReserveSubmit(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Member *</label>
+                                <select id="res-member" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <!-- Populated dynamically -->
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Amount (EGP) *</label>
+                                    <input type="number" id="res-amount" step="0.01" min="0.01" required placeholder="500"
+                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Date *</label>
+                                    <input type="date" id="res-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Note</label>
+                                <input type="text" id="res-note" placeholder="Early reserve deposit" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
+                                Submit Reserve Money
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Reserve Summary & Rollover Table -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-lg font-bold text-slate-900">Reserve Money & Rollover Ledger</h3>
+                                <p class="text-xs text-slate-500">Shows rolled-over balance from previous month, current deposits, reserve used, and carried-over balance</p>
+                            </div>
+                        </div>
+                        <div id="reserve-summary-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <!-- Populated dynamically -->
+                        </div>
+                        <div class="overflow-x-auto rounded-xl border border-slate-200">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                        <th class="py-2.5 px-3">Date</th>
+                                        <th class="py-2.5 px-3">Member</th>
+                                        <th class="py-2.5 px-3">Note</th>
+                                        <th class="py-2.5 px-3 text-right">Amount</th>
+                                        <th class="py-2.5 px-3 text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reserve-table-body" class="divide-y divide-slate-200">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- VIEW 5: VERIFICATION QUEUE (VISIBLE TO EVERYONE)                -->
+            <!-- =============================================================== -->
+            <section id="view-queue" class="view-section hidden space-y-6 animate-fade-in">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Verification Queue List</h2>
+                            <p class="text-xs text-slate-500">Visible to all 8 roommates • Only <strong>Masroor (Admin)</strong> can verify or reject pending entries</p>
+                        </div>
+                        <button onclick="switchView('admin')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                            Open Masroor Admin Controls →
+                        </button>
+                    </div>
+                    <div id="public-queue-list" class="space-y-3">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- VIEW 6: MASROOR ADMIN POWERS (FIX AMOUNTS, VERIFY, EXEMPTIONS)   -->
+            <!-- =============================================================== -->
+            <section id="view-admin" class="view-section hidden space-y-6 animate-fade-in">
+                <div id="admin-access-card" class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <div id="admin-controls-workspace" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Fix Monthly Amounts for Wi-Fi, Gas, Room Rent -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Fix Monthly Amounts (Wi-Fi, Gas, Room Rent)</h3>
+                            <p class="text-xs text-slate-500">Set or update monthly reference amounts when rates fluctuate. Wi-Fi & Gas can still have multiple entries per month.</p>
+                        </div>
+                        <form onsubmit="saveFixedMonthlyRates(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Wi-Fi Monthly Reference (EGP)</label>
+                                <input type="number" id="admin-rate-wifi" step="0.01" min="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Gas Monthly Reference (EGP)</label>
+                                <input type="number" id="admin-rate-gas" step="0.01" min="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Room Rent Monthly Fixed Amount (EGP)</label>
+                                <input type="number" id="admin-rate-rent" step="0.01" min="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold">
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-bagh-600 hover:bg-bagh-700 text-white text-xs font-bold shadow-sm transition">
+                                Save Fixed Amounts for This Month
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Member Section Exemptions (Leave / Absence) -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Member Exemptions (Leave / Absence)</h3>
+                            <p class="text-xs text-slate-500">Exempt a member from Room Rent, Wi-Fi, Gas, or Baithul Maal when away for a month or two weeks.</p>
+                        </div>
+                        <div id="admin-exemptions-matrix" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================== -->
+            <!-- VIEW 7: MONTH-END CALCULATION & SETTLEMENT (INCLUDING RESERVE)  -->
+            <!-- =============================================================== -->
+            <section id="view-settlement" class="view-section hidden space-y-6 animate-fade-in">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900">Month-End Section & Settlement Calculation</h2>
+                        <p class="text-xs text-slate-500">Calculates verified expenses across all 4 sections (respecting admin exemptions), includes Reserve Money (with month-end rollover), and computes who owes whom.</p>
+                    </div>
+
+                    <div id="settlement-transfers-box" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <!-- Populated dynamically -->
+                    </div>
+
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Roommate</th>
+                                    <th class="py-3 px-4 text-right">Pocket Paid</th>
+                                    <th class="py-3 px-4 text-right">Reserve Credit</th>
+                                    <th class="py-3 px-4 text-right">Obligation Share</th>
+                                    <th class="py-3 px-4 text-right">Net Balance</th>
+                                    <th class="py-3 px-4 text-right">Rollover Next Mo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="settlement-matrix-body" class="divide-y divide-slate-200">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Application Module (Firebase Sync + Chaar Bagh v2 Logic) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. CONSTANTS & EXACT 8 MEMBERS (VERSION 2)
+        // =========================================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'chaar-bagh-v2';
+
+        const EXTERNAL_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyA952t2k8D2c5x2fduV7ft9kqfxcPjAz0k",
+            authDomain: "chaar-bagh-1fe23.firebaseapp.com",
+            projectId: "chaar-bagh-1fe23",
+            storageBucket: "chaar-bagh-1fe23.firebasestorage.app",
+            messagingSenderId: "261699739932",
+            appId: "1:261699739932:web:69e16b8374159a43d71ad9"
+        };
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : EXTERNAL_FIREBASE_CONFIG;
+
+        const MEMBERS = [
+            { id: 'hafiz_faiz',   name: 'Hafiz Faiz',   role: 'Member', color: 'bg-emerald-600' },
+            { id: 'muhammed_rafi',name: 'Muhammed Rafi',role: 'Member', color: 'bg-teal-600' },
+            { id: 'masroor',      name: 'Masroor',      role: 'Admin',  color: 'bg-indigo-600' },
+            { id: 'muhammed_vp',  name: 'Muhammed VP',  role: 'Member', color: 'bg-slate-800' },
+            { id: 'nabeel',       name: 'Nabeel',       role: 'Member', color: 'bg-cyan-600' },
+            { id: 'mansoor',      name: 'Mansoor',      role: 'Member', color: 'bg-rose-600' },
+            { id: 'mufeed',       name: 'Mufeed',       role: 'Member', color: 'bg-violet-600' },
+            { id: 'shamil',       name: 'Shamil',       role: 'Member', color: 'bg-amber-600' }
+        ];
+
+        const SECTIONS = ['Baithul Maal', 'Wi-Fi', 'Gas', 'Room Rent'];
+
+        const SECTION_META = {
+            'Baithul Maal': { icon: 'fa-basket-shopping', badge: 'bg-emerald-100 text-emerald-800', desc: 'Variable room purchases & groceries' },
+            'Wi-Fi':          { icon: 'fa-wifi',            badge: 'bg-cyan-100 text-cyan-800',       desc: 'Can occur 1x, 2x, 3x or more per month' },
+            'Gas':            { icon: 'fa-fire-flame-simple', badge: 'bg-orange-100 text-orange-800', desc: 'Can occur 1x, 2x, 3x or more per month' },
+            'Room Rent':      { icon: 'fa-building',        badge: 'bg-indigo-100 text-indigo-800',   desc: 'Monthly fixed room rent' }
+        };
+
+        // =========================================================================
+        // 2. STATE & FIREBASE REFS
+        // =========================================================================
+        let app = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+
+        function getCurrentMonthKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function getPrevMonthKey(monthKey) {
+            const [y, m] = monthKey.split('-').map(Number);
+            let py = y, pm = m - 1;
+            if (pm <= 0) { pm = 12; py -= 1; }
+            return `${py}-${String(pm).padStart(2, '0')}`;
+        }
+
+        function formatMonthLabel(monthKey) {
+            const [y, m] = monthKey.split('-').map(Number);
+            const dt = new Date(y, m - 1, 1);
+            return dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        }
+
+        const state = {
+            activeView: 'add-expense',
+            currentUserId: 'muhammed_vp',
+            selectedProfileId: 'muhammed_vp',
+            selectedMonth: getCurrentMonthKey(),
+            isAdminUnlocked: false,
+            adminPin: '1234',
+            memberPins: {},     // { memberId: '1111' }
+            memberAvatars: {},  // { memberId: { initialsOrEmoji, bgClass } }
+            monthlyRates: {},   // { 'YYYY-MM': { wifi: 0, gas: 0, rent: 0 } }
+            exemptions: {},     // { 'YYYY-MM': { memberId: ['Room Rent', ...] } }
+            expenses: [],
+            reserves: [],
+            debts: [],          // { id, lenderId, borrowerId, amount, note, date }
+            selfSplitContext: null
+        };
+
+        function initDefaultMemberMeta() {
+            MEMBERS.forEach(m => {
+                if (!state.memberPins[m.id]) state.memberPins[m.id] = '1111';
+                if (!state.memberAvatars[m.id]) {
+                    state.memberAvatars[m.id] = {
+                        label: m.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(),
+                        bgClass: m.color
+                    };
+                }
+            });
+        }
+
+        function setSyncBadge(mode, text) {
+            const dot = document.getElementById('live-sync-dot');
+            const label = document.getElementById('live-sync-text');
+            if (!dot || !label) return;
+            label.textContent = text;
+            if (mode === 'live') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            } else if (mode === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+            }
+        }
+
+        async function initFirebase() {
+            initDefaultMemberMeta();
+            if (!firebaseConfig) {
+                setSyncBadge('error', 'Offline');
+                renderAll();
+                return;
+            }
+
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (!user) return;
+                    currentUser = user;
+                    setSyncBadge('live', 'Live Sync');
+                    attachListeners();
+                });
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                setSyncBadge('error', 'Sync Error');
+                showToast('Check Firebase Auth (Anonymous) & Firestore DB.', 'error');
+            }
+        }
+
+        function attachListeners() {
+            if (!currentUser || !db) return;
+
+            const configDoc = doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room');
+            onSnapshot(configDoc, (snap) => {
+                if (snap.exists()) {
+                    const d = snap.data();
+                    if (d.adminPin) state.adminPin = d.adminPin;
+                    if (d.memberPins) state.memberPins = { ...state.memberPins, ...d.memberPins };
+                    if (d.memberAvatars) state.memberAvatars = { ...state.memberAvatars, ...d.memberAvatars };
+                    if (d.monthlyRates) state.monthlyRates = d.monthlyRates;
+                    if (d.exemptions) state.exemptions = d.exemptions;
+                } else {
+                    setDoc(configDoc, {
+                        adminPin: state.adminPin,
+                        memberPins: state.memberPins,
+                        memberAvatars: state.memberAvatars,
+                        monthlyRates: {},
+                        exemptions: {}
+                    }, { merge: true }).catch(() => {});
+                }
+                renderAll();
+            }, () => setSyncBadge('error', 'Sync Error'));
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses'), (snap) => {
+                state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                setSyncBadge('live', 'Live Sync');
+                renderAll();
+            }, () => setSyncBadge('error', 'Sync Error'));
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_reserves'), (snap) => {
+                state.reserves = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            }, () => setSyncBadge('error', 'Sync Error'));
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_debts'), (snap) => {
+                state.debts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            }, () => setSyncBadge('error', 'Sync Error'));
+        }
+
+        // =========================================================================
+        // 3. CALCULATION ENGINE (4 SECTIONS, EXEMPTIONS, RESERVE & ROLLOVER)
+        // =========================================================================
+        function getMonthKeyFromDate(dateStr) {
+            if (!dateStr || dateStr.length < 7) return getCurrentMonthKey();
+            return dateStr.slice(0, 7);
+        }
+
+        function getMemberAvatar(memberId) {
+            const m = getMember(memberId);
+            const custom = state.memberAvatars[memberId];
+            return {
+                label: (custom && custom.label) ? custom.label : m.name.charAt(0).toUpperCase(),
+                bgClass: (custom && custom.bgClass) ? custom.bgClass : m.color
+            };
+        }
+
+        function isMemberExempt(monthKey, memberId, section) {
+            const list = state.exemptions?.[monthKey]?.[memberId] || [];
+            return list.includes(section);
+        }
+
+        function computeMonthCalculations(monthKey) {
+            const monthExpenses = state.expenses.filter(e => getMonthKeyFromDate(e.date) === monthKey);
+            const verifiedExpenses = monthExpenses.filter(e => e.status === 'verified');
+            const pendingExpenses = monthExpenses.filter(e => e.status === 'pending');
+
+            const monthReserves = state.reserves.filter(r => getMonthKeyFromDate(r.date) === monthKey);
+            const verifiedReserves = monthReserves.filter(r => r.status === 'verified');
+            const pendingReserves = monthReserves.filter(r => r.status === 'pending');
+
+            // Previous month rollover per member
+            const prevKey = getPrevMonthKey(monthKey);
+            const prevCalc = monthKey === getCurrentMonthKey() && !state.expenses.some(e => getMonthKeyFromDate(e.date) === prevKey) && !state.reserves.some(r => getMonthKeyFromDate(r.date) === prevKey)
+                ? null
+                : null;
+
+            const sectionTotals = {
+                'Baithul Maal': 0,
+                'Wi-Fi': 0,
+                'Gas': 0,
+                'Room Rent': 0
+            };
+            const sectionEntryCounts = {
+                'Baithul Maal': 0,
+                'Wi-Fi': 0,
+                'Gas': 0,
+                'Room Rent': 0
+            };
+
+            verifiedExpenses.forEach(e => {
+                if (sectionTotals[e.section] !== undefined) {
+                    sectionTotals[e.section] += Number(e.amount);
+                    sectionEntryCounts[e.section] += 1;
+                }
+            });
+
+            // Per-member contributions by section & payment source
+            const memberStats = {};
+            MEMBERS.forEach(m => {
+                memberStats[m.id] = {
+                    member: m,
+                    sectionContributions: { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 },
+                    pocketPaid: 0,
+                    reserveDeposits: 0,
+                    reserveUsed: 0,
+                    obligationShare: 0,
+                    netBalance: 0,
+                    rolloverNextMonth: 0
+                };
+            });
+
+            verifiedExpenses.forEach(e => {
+                const amt = Number(e.amount);
+                const payerId = e.contributorId || e.submittedById;
+                if (memberStats[payerId] && memberStats[payerId].sectionContributions[e.section] !== undefined) {
+                    memberStats[payerId].sectionContributions[e.section] += amt;
+                }
+                if (e.paymentSource === 'Reserve Money') {
+                    if (memberStats[payerId]) memberStats[payerId].reserveUsed += amt;
+                } else {
+                    if (memberStats[payerId]) memberStats[payerId].pocketPaid += amt;
+                }
+            });
+
+            verifiedReserves.forEach(r => {
+                if (memberStats[r.memberId]) {
+                    memberStats[r.memberId].reserveDeposits += Number(r.amount);
+                }
+            });
+
+            // Obligation share per section among non-exempt members
+            SECTIONS.forEach(sec => {
+                const secTotal = sectionTotals[sec];
+                const eligibleMembers = MEMBERS.filter(m => !isMemberExempt(monthKey, m.id, sec));
+                const divisor = eligibleMembers.length > 0 ? eligibleMembers.length : MEMBERS.length;
+                const perEligible = secTotal / divisor;
+                eligibleMembers.forEach(m => {
+                    memberStats[m.id].obligationShare += perEligible;
+                });
+            });
+
+            // Net balance: (Pocket Paid + Reserve Deposits) - Obligation Share
+            Object.values(memberStats).forEach(ms => {
+                const totalCredit = ms.pocketPaid + ms.reserveDeposits;
+                ms.netBalance = Math.round((totalCredit - ms.obligationShare) * 100) / 100;
+                if (Math.abs(ms.netBalance) < 0.05) ms.netBalance = 0;
+
+                // Reserve balance at end of month rolls over if unused reserve > 0
+                const unusedReserve = Math.max(0, ms.reserveDeposits - ms.reserveUsed);
+                ms.rolloverNextMonth = Math.round(unusedReserve * 100) / 100;
+            });
+
+            // Simplified settlement transfers
+            const debtors = [];
+            const creditors = [];
+            Object.values(memberStats).forEach(ms => {
+                if (ms.netBalance < -0.05) debtors.push({ name: ms.member.name, amount: Math.abs(ms.netBalance) });
+                else if (ms.netBalance > 0.05) creditors.push({ name: ms.member.name, amount: ms.netBalance });
+            });
+            debtors.sort((a, b) => b.amount - a.amount);
+            creditors.sort((a, b) => b.amount - a.amount);
+
+            const transfers = [];
+            let i = 0, j = 0;
+            while (i < debtors.length && j < creditors.length) {
+                const amt = Math.min(debtors[i].amount, creditors[j].amount);
+                if (amt >= 0.05) {
+                    transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(amt * 100) / 100 });
+                }
+                debtors[i].amount = Math.round((debtors[i].amount - amt) * 100) / 100;
+                creditors[j].amount = Math.round((creditors[j].amount - amt) * 100) / 100;
+                if (debtors[i].amount < 0.05) i++;
+                if (creditors[j].amount < 0.05) j++;
+            }
+
+            const totalVerified = Object.values(sectionTotals).reduce((a, b) => a + b, 0);
+            const totalReserveVerified = verifiedReserves.reduce((a, b) => a + Number(b.amount), 0);
+            const totalReserveRollover = Object.values(memberStats).reduce((a, b) => a + b.rolloverNextMonth, 0);
+
+            return {
+                monthExpenses,
+                verifiedExpenses,
+                pendingExpenses,
+                monthReserves,
+                verifiedReserves,
+                pendingReserves,
+                sectionTotals,
+                sectionEntryCounts,
+                totalVerified,
+                totalReserveVerified,
+                totalReserveRollover,
+                memberStats,
+                transfers,
+                prevCalc
+            };
+        }
+
+        // =========================================================================
+        // 4. RENDERING FUNCTIONS
+        // =========================================================================
+        function getMember(id) {
+            return MEMBERS.find(m => m.id === id) || MEMBERS[0];
+        }
+
+        function formatEGP(val) {
+            return `${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EGP`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renderAll() {
+            populateSelectorsAndHeader();
+            const calc = computeMonthCalculations(state.selectedMonth);
+            const pendingTotal = calc.pendingExpenses.length + calc.pendingReserves.length;
+            document.getElementById('nav-pending-count').textContent = pendingTotal;
+            document.getElementById('nav-admin-badge').textContent = state.isAdminUnlocked ? 'Unlocked' : 'Masroor';
+
+            renderHomePreface(calc);
+            renderPersonalProfiles(calc);
+            renderReserveSection(calc);
+            renderVerificationQueue(calc);
+            renderAdminSection(calc);
+            renderSettlementSection(calc);
+            updateFixedRateHint();
+        }
+
+        function populateSelectorsAndHeader() {
+            // Months
+            const monthSet = new Set([getCurrentMonthKey()]);
+            const [cy, cm] = getCurrentMonthKey().split('-').map(Number);
+            for (let k = 1; k <= 3; k++) {
+                let m = cm - k, y = cy;
+                if (m <= 0) { m += 12; y -= 1; }
+                monthSet.add(`${y}-${String(m).padStart(2, '0')}`);
+            }
+            state.expenses.forEach(e => monthSet.add(getMonthKeyFromDate(e.date)));
+            state.reserves.forEach(r => monthSet.add(getMonthKeyFromDate(r.date)));
+
+            const sortedMonths = Array.from(monthSet).sort().reverse();
+            const monthSel = document.getElementById('cycle-selector');
+            monthSel.innerHTML = sortedMonths.map(mk => `<option value="${mk}">${formatMonthLabel(mk)}</option>`).join('');
+            monthSel.value = state.selectedMonth;
+
+            // Current User Avatar & Header
+            const user = getMember(state.currentUserId);
+            const av = getMemberAvatar(user.id);
+            document.getElementById('header-user-avatar').className = `w-6 h-6 rounded-full ${av.bgClass} text-white text-[10px] flex items-center justify-center font-extrabold`;
+            document.getElementById('header-user-avatar').textContent = av.label;
+            document.getElementById('header-user-name').textContent = user.name;
+
+            document.getElementById('dash-user-avatar').className = `w-10 h-10 rounded-xl ${av.bgClass} text-white font-extrabold text-xs flex items-center justify-center shrink-0`;
+            document.getElementById('dash-user-avatar').textContent = av.label;
+            document.getElementById('dash-user-name').textContent = user.name;
+            document.getElementById('dash-user-role').textContent = user.id === 'masroor' ? (state.isAdminUnlocked ? 'Admin (Unlocked)' : 'Admin (Locked)') : 'Roommate';
+
+            // Dropdowns
+            const opts = MEMBERS.map(m => `<option value="${m.id}">${m.name}${m.id === 'masroor' ? ' (Admin)' : ''}</option>`).join('');
+            const expContrib = document.getElementById('exp-contributor');
+            if (expContrib) {
+                expContrib.innerHTML = opts;
+                expContrib.value = state.currentUserId;
+            }
+            const resMember = document.getElementById('res-member');
+            if (resMember) {
+                resMember.innerHTML = opts;
+                resMember.value = state.currentUserId;
+            }
+            const pinSel = document.getElementById('pin-login-member');
+            if (pinSel) {
+                pinSel.innerHTML = opts;
+                pinSel.value = state.currentUserId;
+            }
+
+            // Sidebar 8 members quick list
+            document.getElementById('sidebar-members-list').innerHTML = MEMBERS.map(m => {
+                const mav = getMemberAvatar(m.id);
+                const isMe = m.id === state.currentUserId;
+                return `
+                    <button onclick="state.selectedProfileId='${m.id}'; switchView('profile');" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition text-left ${isMe ? 'bg-bagh-50/70' : ''}">
+                        <span class="flex items-center gap-2 truncate">
+                            <span class="w-5 h-5 rounded-full ${mav.bgClass} text-white text-[9px] font-extrabold flex items-center justify-center shrink-0">${mav.label}</span>
+                            <span class="font-semibold text-slate-700 truncate">${escapeHtml(m.name)}</span>
+                        </span>
+                        ${m.id === 'masroor' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">Admin</span>' : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderHomePreface(calc) {
+            document.getElementById('home-cycle-subtitle').textContent = `${formatMonthLabel(state.selectedMonth)} • Pocket money is primary; Reserve Money rolls over monthly`;
+            document.getElementById('home-grand-total').textContent = formatEGP(calc.totalVerified);
+
+            const rates = state.monthlyRates[state.selectedMonth] || {};
+            const fixedMap = {
+                'Wi-Fi': rates.wifi ? `Admin Fixed: ${formatEGP(rates.wifi)}` : 'Multiple entries allowed / mo',
+                'Gas': rates.gas ? `Admin Fixed: ${formatEGP(rates.gas)}` : 'Multiple entries allowed / mo',
+                'Room Rent': rates.rent ? `Admin Fixed: ${formatEGP(rates.rent)}` : 'Monthly rent',
+                'Baithul Maal': 'Variable item purchases'
+            };
+
+            document.getElementById('home-four-sections-grid').innerHTML = SECTIONS.map(sec => {
+                const meta = SECTION_META[sec];
+                const total = calc.sectionTotals[sec];
+                const count = calc.sectionEntryCounts[sec];
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between gap-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-xl ${meta.badge} flex items-center justify-center text-lg">
+                                    <i class="fa-solid ${meta.icon}"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-extrabold text-slate-900">${sec}</h3>
+                                    <p class="text-xs text-slate-500">${meta.desc}</p>
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">${count} entry${count === 1 ? '' : 'ies'}</span>
+                        </div>
+                        <div class="flex items-end justify-between pt-3 border-t border-slate-100">
+                            <div>
+                                <span class="text-[10px] font-bold uppercase text-slate-400 block">Verified Section Total</span>
+                                <span class="text-xl font-extrabold text-slate-900">${formatEGP(total)}</span>
+                            </div>
+                            <span class="text-xs font-semibold text-bagh-700">${fixedMap[sec]}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPersonalProfiles(calc) {
+            const tabContainer = document.getElementById('profile-member-tabs');
+            tabContainer.innerHTML = MEMBERS.map(m => {
+                const av = getMemberAvatar(m.id);
+                const active = m.id === state.selectedProfileId;
+                return `
+                    <button onclick="state.selectedProfileId='${m.id}'; renderPersonalProfiles(computeMonthCalculations(state.selectedMonth));"
+                        class="p-2.5 rounded-xl border text-center transition flex flex-col items-center ${active ? 'border-bagh-600 bg-bagh-50 ring-2 ring-bagh-500/20' : 'border-slate-200 bg-white hover:border-bagh-300'}">
+                        <span class="w-8 h-8 rounded-full ${av.bgClass} text-white text-xs font-extrabold flex items-center justify-center mb-1">${av.label}</span>
+                        <span class="text-xs font-bold text-slate-900 truncate w-full">${escapeHtml(m.name)}</span>
+                    </button>
+                `;
+            }).join('');
+
+            const targetId = state.selectedProfileId;
+            const targetMember = getMember(targetId);
+            const av = getMemberAvatar(targetId);
+            const ms = calc.memberStats[targetId];
+            const isOwnProfile = targetId === state.currentUserId;
+
+            // Who owes me / whom I owe for this member
+            const owesMeList = [];
+            const iOweList = [];
+            if (ms.netBalance > 0.05) {
+                calc.transfers.filter(t => t.to === targetMember.name).forEach(t => owesMeList.push(`${t.from} owes you ${formatEGP(t.amount)}`));
+            } else if (ms.netBalance < -0.05) {
+                calc.transfers.filter(t => t.from === targetMember.name).forEach(t => iOweList.push(`You owe ${t.to} ${formatEGP(t.amount)}`));
+            }
+
+            // My verified entries that can be split/transferred to another member
+            const myVerifiedExpenses = state.expenses.filter(e =>
+                getMonthKeyFromDate(e.date) === state.selectedMonth &&
+                e.status === 'verified' &&
+                (e.contributorId || e.submittedById) === targetId &&
+                Number(e.amount) > 0.01
+            );
+
+            // Private debts: visible ONLY if currentUserId is lenderId or borrowerId
+            const visibleDebts = state.debts.filter(d =>
+                d.lenderId === state.currentUserId || d.borrowerId === state.currentUserId
+            ).filter(d => d.lenderId === targetId || d.borrowerId === targetId);
+
+            const avatarColors = ['bg-emerald-600', 'bg-indigo-600', 'bg-rose-600', 'bg-amber-600', 'bg-cyan-600', 'bg-violet-600', 'bg-slate-800'];
+
+            document.getElementById('personal-profile-container').innerHTML = `
+                <!-- Profile Header + Extended Preface When Viewing Own Profile -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-14 h-14 rounded-2xl ${av.bgClass} text-white font-extrabold text-lg flex items-center justify-center shadow-xs">${av.label}</div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-xl font-extrabold text-slate-900">${escapeHtml(targetMember.name)}</h3>
+                                    ${isOwnProfile ? '<span class="px-2 py-0.5 rounded-full bg-bagh-100 text-bagh-800 text-[10px] font-extrabold">Your Profile</span>' : ''}
+                                </div>
+                                <p class="text-xs text-slate-500">Contributions in ${formatMonthLabel(state.selectedMonth)}</p>
+                            </div>
+                        </div>
+                        <button onclick="openPinLoginModal('${targetId}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+                            <i class="fa-solid fa-key mr-1.5"></i> Login With 4-Digit PIN
+                        </button>
+                    </div>
+
+                    ${isOwnProfile ? `
+                        <!-- Extended Personal Preface (Only Shown When Opening Own Profile) -->
+                        <div class="p-4 rounded-2xl bg-bagh-50/70 border border-bagh-200 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-bagh-900">Personal Month-End Preface</h4>
+                                <span class="text-sm font-extrabold ${ms.netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700'}">
+                                    Sum Total: ${ms.netBalance >= 0 ? '+' : ''}${formatEGP(ms.netBalance)}
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                                <div class="p-3 rounded-xl bg-white border border-bagh-200/70">
+                                    <p class="font-bold text-emerald-700 mb-1">Who Owes You</p>
+                                    ${owesMeList.length ? owesMeList.map(x => `<p class="text-slate-700">• ${escapeHtml(x)}</p>`).join('') : '<p class="text-slate-400">No one owes you right now.</p>'}
+                                </div>
+                                <div class="p-3 rounded-xl bg-white border border-bagh-200/70">
+                                    <p class="font-bold text-rose-700 mb-1">Whom You Owe</p>
+                                    ${iOweList.length ? iOweList.map(x => `<p class="text-slate-700">• ${escapeHtml(x)}</p>`).join('') : '<p class="text-slate-400">You do not owe anyone right now.</p>'}
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Contributions to Each of the 4 Sections -->
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Contributions Across Four Sections</h4>
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                            ${SECTIONS.map(sec => `
+                                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                                    <span class="text-[11px] font-bold text-slate-500 block">${sec}</span>
+                                    <span class="text-base font-extrabold text-slate-900 mt-0.5 block">${formatEGP(ms.sectionContributions[sec])}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    ${isOwnProfile ? `
+                        <!-- PIN Change & Avatar Customizer -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
+                            <form onsubmit="handleChangeOwnPin(event)" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                                <p class="text-xs font-bold text-slate-800">Change Your 4-Digit PIN</p>
+                                <div class="flex gap-2">
+                                    <input type="password" id="own-new-pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="New 4 digits"
+                                        class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold tracking-widest text-center outline-none">
+                                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-900">Update PIN</button>
+                                </div>
+                            </form>
+
+                            <form onsubmit="handleSaveAvatar(event)" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                                <p class="text-xs font-bold text-slate-800">Customize Your Avatar</p>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <input type="text" id="own-avatar-label" maxlength="3" value="${escapeHtml(av.label)}" placeholder="2 chars / emoji"
+                                        class="w-24 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-extrabold text-center outline-none">
+                                    <select id="own-avatar-color" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold outline-none">
+                                        ${avatarColors.map(c => `<option value="${c}" ${av.bgClass === c ? 'selected' : ''}>${c.replace('bg-', '').replace('-600', '').replace('-800', '')}</option>`).join('')}
+                                    </select>
+                                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-bagh-600 text-white text-xs font-bold hover:bg-bagh-700">Save</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Self-Split / Transfer Own Verified Contribution -->
+                        <div class="pt-3 border-t border-slate-100">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Split / Transfer Your Verified Contributions</h4>
+                            ${myVerifiedExpenses.length === 0 ? '<p class="text-xs text-slate-400">No verified entries in this month to split.</p>' : `
+                                <div class="space-y-2">
+                                    ${myVerifiedExpenses.map(e => `
+                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                                            <div>
+                                                <span class="font-bold text-slate-800">${escapeHtml(e.section)}</span>
+                                                <span class="text-slate-400 ml-1.5">${e.date}</span>
+                                                ${e.note ? `<span class="block text-slate-500">${escapeHtml(e.note)}</span>` : ''}
+                                            </div>
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="font-extrabold text-slate-900">${formatEGP(e.amount)}</span>
+                                                <button onclick="openSelfSplitModal('${e.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-bold">
+                                                    <i class="fa-solid fa-code-branch mr-1"></i> Transfer
+                                                </button>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            `}
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- Private 1-on-1 Debt Details (Visible Only to Lender & Borrower) -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-user-lock text-indigo-600"></i> Private Debt Details (Two-Party Only)
+                        </h3>
+                        <p class="text-xs text-slate-500">Visible only to the two members involved (one who gave and one who took the debt).</p>
+                    </div>
+
+                    <form onsubmit="handleAddPrivateDebt(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lender (Who Gave)</label>
+                            <select id="debt-lender" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                                ${MEMBERS.map(m => `<option value="${m.id}" ${m.id === state.currentUserId ? 'selected' : ''}>${m.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Borrower (Who Took)</label>
+                            <select id="debt-borrower" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                                ${MEMBERS.map(m => `<option value="${m.id}" ${m.id === targetId && m.id !== state.currentUserId ? 'selected' : ''}>${m.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Amount (EGP)</label>
+                            <input type="number" id="debt-amount" step="0.01" min="0.01" required placeholder="250" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-extrabold">
+                        </div>
+                        <div class="flex flex-col justify-end">
+                            <input type="text" id="debt-note" placeholder="Reason / note" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs mb-1.5">
+                            <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Add Private Debt</button>
+                        </div>
+                    </form>
+
+                    <div class="space-y-2">
+                        ${visibleDebts.length === 0
+                            ? '<p class="text-xs text-slate-400">No private debt records visible to you here.</p>'
+                            : visibleDebts.map(d => `
+                                <div class="p-3 rounded-xl bg-indigo-50/40 border border-indigo-200/70 flex items-center justify-between text-xs">
+                                    <div>
+                                        <span class="font-bold text-slate-900">${escapeHtml(getMember(d.lenderId).name)}</span>
+                                        <span class="text-slate-400 mx-1">lent to</span>
+                                        <span class="font-bold text-slate-900">${escapeHtml(getMember(d.borrowerId).name)}</span>
+                                        <span class="text-slate-400 ml-2">${d.date}</span>
+                                        ${d.note ? `<p class="text-slate-600 mt-0.5">${escapeHtml(d.note)}</p>` : ''}
+                                    </div>
+                                    <span class="font-extrabold text-indigo-700 text-sm">${formatEGP(d.amount)}</span>
+                                </div>
+                            `).join('')
+                        }
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderReserveSection(calc) {
+            document.getElementById('reserve-summary-cards').innerHTML = `
+                <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100">
+                    <span class="text-[10px] font-bold uppercase text-indigo-700 block">Verified Reserve</span>
+                    <span class="text-lg font-extrabold text-slate-900">${formatEGP(calc.totalReserveVerified)}</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100">
+                    <span class="text-[10px] font-bold uppercase text-emerald-700 block">Rollover to Next Mo</span>
+                    <span class="text-lg font-extrabold text-slate-900">${formatEGP(calc.totalReserveRollover)}</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="text-[10px] font-bold uppercase text-slate-500 block">Pending Reserve</span>
+                    <span class="text-lg font-extrabold text-amber-600">${calc.pendingReserves.length}</span>
+                </div>
+            `;
+
+            const tbody = document.getElementById('reserve-table-body');
+            if (calc.monthReserves.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">No reserve money entries in this month.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = [...calc.monthReserves].sort((a, b) => b.date.localeCompare(a.date)).map(r => `
+                <tr>
+                    <td class="py-2.5 px-3 text-slate-500">${r.date}</td>
+                    <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(getMember(r.memberId).name)}</td>
+                    <td class="py-2.5 px-3 text-slate-600">${escapeHtml(r.note || '—')}</td>
+                    <td class="py-2.5 px-3 text-right font-extrabold text-indigo-700">${formatEGP(r.amount)}</td>
+                    <td class="py-2.5 px-3 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'verified' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${r.status}</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderVerificationQueue(calc) {
+            const listEl = document.getElementById('public-queue-list');
+            const items = [
+                ...calc.pendingExpenses.map(e => ({ kind: 'expense', item: e })),
+                ...calc.pendingReserves.map(r => ({ kind: 'reserve', item: r }))
+            ];
+
+            if (items.length === 0) {
+                listEl.innerHTML = '<div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-400">Verification queue is clear for this month.</div>';
+                return;
+            }
+
+            listEl.innerHTML = items.map(({ kind, item }) => {
+                const who = kind === 'expense' ? getMember(item.contributorId || item.submittedById).name : getMember(item.memberId).name;
+                const title = kind === 'expense' ? `${item.section} (${item.paymentSource})` : 'Reserve Money Deposit';
+                return `
+                    <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/30 flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-xs">
+                            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px] uppercase mr-1.5">Pending</span>
+                            <strong class="text-slate-900 text-sm">${escapeHtml(title)}</strong>
+                            <p class="text-slate-500 mt-0.5">Member: <strong>${escapeHtml(who)}</strong> • ${item.date} ${item.note ? `• "${escapeHtml(item.note)}"` : ''}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-slate-900 text-sm mr-2">${formatEGP(item.amount)}</span>
+                            ${state.isAdminUnlocked ? `
+                                <button onclick="verifyQueueItem('${kind}', '${item.id}', true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Verify</button>
+                                <button onclick="verifyQueueItem('${kind}', '${item.id}', false)" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Reject</button>
+                            ` : '<span class="text-[11px] font-semibold text-amber-700">Masroor to verify</span>'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAdminSection(calc) {
+            const accessCard = document.getElementById('admin-access-card');
+            if (state.isAdminUnlocked) {
+                accessCard.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-bagh-900">Masroor Admin Powers Active</h2>
+                            <p class="text-xs text-slate-600">You can fix monthly amounts, verify entries, and exempt roommates from specific sections.</p>
+                        </div>
+                        <button onclick="lockMasroorAdmin()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Lock Admin</button>
+                    </div>
+                `;
+            } else {
+                accessCard.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-slate-900">Masroor Admin Gate</h2>
+                            <p class="text-xs text-slate-500">Unlock with Admin PIN (default <span class="font-mono font-bold">1234</span>) to fix monthly amounts, verify queue items, or manage exemptions.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="password" id="inline-admin-pin" maxlength="6" placeholder="PIN" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-center">
+                            <button onclick="unlockMasroorInline()" class="px-4 py-2 rounded-xl bg-bagh-600 hover:bg-bagh-700 text-white text-xs font-bold">Unlock</button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            const rates = state.monthlyRates[state.selectedMonth] || {};
+            document.getElementById('admin-rate-wifi').value = rates.wifi ?? '';
+            document.getElementById('admin-rate-gas').value = rates.gas ?? '';
+            document.getElementById('admin-rate-rent').value = rates.rent ?? '';
+
+            const monthExempts = state.exemptions[state.selectedMonth] || {};
+            document.getElementById('admin-exemptions-matrix').innerHTML = MEMBERS.map(m => {
+                const userEx = monthExempts[m.id] || [];
+                return `
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                        <p class="text-xs font-extrabold text-slate-900 mb-2">${escapeHtml(m.name)}</p>
+                        <div class="flex flex-wrap gap-2">
+                            ${SECTIONS.map(sec => {
+                                const checked = userEx.includes(sec);
+                                return `
+                                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg border cursor-pointer ${checked ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-white border-slate-200 text-slate-600'}">
+                                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMemberExemption('${m.id}', '${sec}', this.checked)">
+                                        <span>Exempt ${sec}</span>
+                                    </label>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSettlementSection(calc) {
+            const box = document.getElementById('settlement-transfers-box');
+            if (calc.transfers.length === 0) {
+                box.innerHTML = '<div class="col-span-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold text-center">All members settled for this month.</div>';
+            } else {
+                box.innerHTML = calc.transfers.map(t => `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                        <span><strong class="text-rose-700">${escapeHtml(t.from)}</strong> pays <strong class="text-emerald-700">${escapeHtml(t.to)}</strong></span>
+                        <strong class="text-slate-900 text-sm">${formatEGP(t.amount)}</strong>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('settlement-matrix-body').innerHTML = Object.values(calc.memberStats).map(ms => `
+                <tr>
+                    <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(ms.member.name)}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-slate-700">${formatEGP(ms.pocketPaid)}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-indigo-700">${formatEGP(ms.reserveDeposits)}</td>
+                    <td class="py-3 px-4 text-right text-slate-500">${formatEGP(ms.obligationShare)}</td>
+                    <td class="py-3 px-4 text-right font-extrabold ${ms.netBalance > 0 ? 'text-emerald-700' : (ms.netBalance < 0 ? 'text-rose-700' : 'text-slate-600')}">
+                        ${ms.netBalance > 0 ? '+' : ''}${formatEGP(ms.netBalance)}
+                    </td>
+                    <td class="py-3 px-4 text-right font-bold text-indigo-600">${formatEGP(ms.rolloverNextMonth)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 5. NAVIGATION, FORMS, PIN AUTH, SELF-SPLIT & ADMIN ACTIONS
+        // =========================================================================
+        function switchView(viewName) {
+            state.activeView = viewName;
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`view-${viewName}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.dash-nav-btn').forEach(btn => {
+                btn.classList.remove('bg-bagh-600', 'text-white', 'shadow-xs');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const activeNav = document.getElementById(`nav-${viewName}`);
+            if (activeNav) {
+                activeNav.classList.remove('text-slate-600', 'hover:bg-slate-100');
+                activeNav.classList.add('bg-bagh-600', 'text-white', 'shadow-xs');
+            }
+            toggleMobileSidebar(false);
+        }
+
+        function toggleMobileSidebar(forceState) {
+            const sb = document.getElementById('left-dashboard');
+            const bd = document.getElementById('sidebar-backdrop');
+            const isOpen = forceState !== undefined ? forceState : sb.classList.contains('-translate-x-full');
+            if (isOpen) {
+                sb.classList.remove('-translate-x-full');
+                bd.classList.remove('hidden');
+            } else {
+                sb.classList.add('-translate-x-full');
+                bd.classList.add('hidden');
+            }
+        }
+
+        function changeSelectedCycle(mk) {
+            state.selectedMonth = mk;
+            renderAll();
+        }
+
+        function selectSection(sec) {
+            document.getElementById('exp-section').value = sec;
+            document.querySelectorAll('.sec-choice-btn').forEach(b => {
+                b.className = 'sec-choice-btn p-3.5 rounded-xl border border-slate-200 hover:border-bagh-400 text-left transition';
+            });
+            const active = document.getElementById(`sec-btn-${sec}`);
+            if (active) active.className = 'sec-choice-btn p-3.5 rounded-xl border-2 border-bagh-600 bg-bagh-50/70 text-left transition';
+            updateFixedRateHint();
+        }
+
+        function updateFixedRateHint() {
+            const sec = document.getElementById('exp-section').value;
+            const rates = state.monthlyRates[state.selectedMonth] || {};
+            const banner = document.getElementById('fixed-rate-banner');
+            const textEl = document.getElementById('fixed-rate-text');
+
+            let fixedVal = null;
+            if (sec === 'Wi-Fi' && rates.wifi > 0) fixedVal = rates.wifi;
+            if (sec === 'Gas' && rates.gas > 0) fixedVal = rates.gas;
+            if (sec === 'Room Rent' && rates.rent > 0) fixedVal = rates.rent;
+
+            if (fixedVal !== null) {
+                banner.classList.remove('hidden');
+                textEl.textContent = `Admin fixed amount for ${sec} (${formatMonthLabel(state.selectedMonth)}): ${formatEGP(fixedVal)}`;
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function applyFixedRateToAmount() {
+            const sec = document.getElementById('exp-section').value;
+            const rates = state.monthlyRates[state.selectedMonth] || {};
+            const val = sec === 'Wi-Fi' ? rates.wifi : (sec === 'Gas' ? rates.gas : rates.rent);
+            if (val) document.getElementById('exp-amount').value = val;
+        }
+
+        function toggleSourceMember() {
+            const src = document.getElementById('exp-source').value;
+            const wrap = document.getElementById('exp-contributor-wrap');
+            wrap.classList.toggle('opacity-70', src === 'Reserve Money');
+        }
+
+        async function handleAddExpenseSubmit(e) {
+            e.preventDefault();
+            if (!currentUser || !db) {
+                showToast('Connecting to live database...', 'error');
+                return;
+            }
+
+            const section = document.getElementById('exp-section').value;
+            const paymentSource = document.getElementById('exp-source').value;
+            const contributorId = document.getElementById('exp-contributor').value;
+            const date = document.getElementById('exp-date').value;
+            const amount = parseFloat(document.getElementById('exp-amount').value);
+            const note = document.getElementById('exp-note').value.trim();
+
+            if (!amount || amount <= 0 || !date) {
+                showToast('Enter a valid amount and date.', 'error');
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses'), {
+                    section,
+                    paymentSource,
+                    contributorId,
+                    submittedById: state.currentUserId,
+                    date,
+                    amount,
+                    note,
+                    status: state.isAdminUnlocked ? 'verified' : 'pending',
+                    createdAt: new Date().toISOString()
+                });
+                state.selectedMonth = getMonthKeyFromDate(date);
+                document.getElementById('exp-amount').value = '';
+                document.getElementById('exp-note').value = '';
+                renderAll();
+                showToast(state.isAdminUnlocked ? 'Verified & added!' : 'Sent to Verification Queue!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Could not save expense.', 'error');
+            }
+        }
+
+        async function handleAddReserveSubmit(e) {
+            e.preventDefault();
+            if (!currentUser || !db) return;
+
+            const memberId = document.getElementById('res-member').value;
+            const amount = parseFloat(document.getElementById('res-amount').value);
+            const date = document.getElementById('res-date').value;
+            const note = document.getElementById('res-note').value.trim();
+
+            if (!amount || amount <= 0 || !date) return;
+
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_reserves'), {
+                    memberId,
+                    amount,
+                    date,
+                    note,
+                    status: state.isAdminUnlocked ? 'verified' : 'pending',
+                    createdAt: new Date().toISOString()
+                });
+                state.selectedMonth = getMonthKeyFromDate(date);
+                document.getElementById('res-amount').value = '';
+                document.getElementById('res-note').value = '';
+                renderAll();
+                showToast('Reserve money submitted to queue!', 'success');
+            } catch (err) {
+                showToast('Failed to save reserve money.', 'error');
+            }
+        }
+
+        // 4-Digit PIN Login & Customization
+        function openPinLoginModal(preselectId) {
+            const sel = document.getElementById('pin-login-member');
+            sel.innerHTML = MEMBERS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+            sel.value = preselectId || state.currentUserId;
+            document.getElementById('pin-login-input').value = '';
+            updatePinLoginHint();
+            const m = document.getElementById('pin-login-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closePinLoginModal() {
+            const m = document.getElementById('pin-login-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function updatePinLoginHint() {
+            const id = document.getElementById('pin-login-member').value;
+            const hint = document.getElementById('pin-login-hint');
+            hint.innerHTML = id === 'masroor'
+                ? 'Masroor Admin default PIN: <span class="font-mono font-bold text-slate-600">1234</span> (or custom)'
+                : 'Default 4-digit PIN: <span class="font-mono font-bold text-slate-600">1111</span> (or your updated PIN)';
+        }
+
+        function submitMemberPinLogin(e) {
+            e.preventDefault();
+            const id = document.getElementById('pin-login-member').value;
+            const pin = document.getElementById('pin-login-input').value.trim();
+
+            if (id === 'masroor' && pin === state.adminPin) {
+                state.currentUserId = 'masroor';
+                state.selectedProfileId = 'masroor';
+                state.isAdminUnlocked = true;
+                closePinLoginModal();
+                renderAll();
+                showToast('Signed in as Masroor (Admin unlocked)!', 'success');
+                return;
+            }
+
+            const expected = state.memberPins[id] || '1111';
+            if (pin === expected) {
+                state.currentUserId = id;
+                state.selectedProfileId = id;
+                if (id !== 'masroor') state.isAdminUnlocked = false;
+                closePinLoginModal();
+                renderAll();
+                showToast(`Signed in as ${getMember(id).name}!`, 'success');
+            } else {
+                showToast('Incorrect 4-digit PIN.', 'error');
+            }
+        }
+
+        function quickSignInSelectedMember() {
+            const id = document.getElementById('pin-login-member').value;
+            document.getElementById('pin-login-input').value = id === 'masroor' ? state.adminPin : (state.memberPins[id] || '1111');
+        }
+
+        async function handleChangeOwnPin(e) {
+            e.preventDefault();
+            const newPin = document.getElementById('own-new-pin').value.trim();
+            if (!/^[0-9]{4}$/.test(newPin)) {
+                showToast('PIN must be exactly 4 digits.', 'error');
+                return;
+            }
+            if (!currentUser || !db) return;
+
+            const updatedPins = { ...state.memberPins, [state.currentUserId]: newPin };
+            const payload = { memberPins: updatedPins };
+            if (state.currentUserId === 'masroor') {
+                payload.adminPin = newPin;
+                state.adminPin = newPin;
+            }
+            state.memberPins = updatedPins;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room'), payload, { merge: true });
+            document.getElementById('own-new-pin').value = '';
+            showToast('Your 4-digit PIN has been updated!', 'success');
+        }
+
+        async function handleSaveAvatar(e) {
+            e.preventDefault();
+            const label = (document.getElementById('own-avatar-label').value.trim() || getMember(state.currentUserId).name.charAt(0)).toUpperCase();
+            const bgClass = document.getElementById('own-avatar-color').value;
+            if (!currentUser || !db) return;
+
+            const updatedAvatars = { ...state.memberAvatars, [state.currentUserId]: { label, bgClass } };
+            state.memberAvatars = updatedAvatars;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room'), { memberAvatars: updatedAvatars }, { merge: true });
+            renderAll();
+            showToast('Avatar saved!', 'success');
+        }
+
+        // Self-Split / Transfer Own Verified Contribution
+        function openSelfSplitModal(expenseId) {
+            const exp = state.expenses.find(x => x.id === expenseId);
+            if (!exp) return;
+            state.selfSplitContext = exp;
+
+            document.getElementById('self-split-from').textContent = getMember(state.currentUserId).name;
+            document.getElementById('self-split-desc').textContent = `${exp.section} (${exp.date})`;
+            document.getElementById('self-split-orig').textContent = formatEGP(exp.amount);
+
+            const toSel = document.getElementById('self-split-to');
+            toSel.innerHTML = MEMBERS.filter(m => m.id !== state.currentUserId).map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+
+            const half = Math.round((Number(exp.amount) / 2) * 100) / 100;
+            const amtInp = document.getElementById('self-split-amount');
+            amtInp.max = Number(exp.amount);
+            amtInp.value = half > 0 ? half : Number(exp.amount);
+
+            updateSelfSplitPreview();
+            const m = document.getElementById('self-split-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeSelfSplitModal() {
+            const m = document.getElementById('self-split-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+            state.selfSplitContext = null;
+        }
+
+        function updateSelfSplitPreview() {
+            if (!state.selfSplitContext) return;
+            const orig = Number(state.selfSplitContext.amount);
+            const transfer = parseFloat(document.getElementById('self-split-amount').value) || 0;
+            const rem = Math.max(0, Math.round((orig - transfer) * 100) / 100);
+            const toName = getMember(document.getElementById('self-split-to').value).name;
+
+            document.getElementById('self-split-rem-val').textContent = formatEGP(rem);
+            document.getElementById('self-split-to-label').textContent = `${toName} gets:`;
+            document.getElementById('self-split-to-val').textContent = formatEGP(transfer);
+        }
+
+        async function submitSelfSplitTransfer(e) {
+            e.preventDefault();
+            if (!state.selfSplitContext || !currentUser || !db) return;
+            const exp = state.selfSplitContext;
+            const orig = Number(exp.amount);
+            const transfer = Math.round((parseFloat(document.getElementById('self-split-amount').value) || 0) * 100) / 100;
+            const toId = document.getElementById('self-split-to').value;
+
+            if (transfer <= 0 || transfer > orig) {
+                showToast(`Enter an amount up to ${orig.toFixed(2)} EGP.`, 'error');
+                return;
+            }
+
+            const rem = Math.round((orig - transfer) * 100) / 100;
+            const noteTag = `Transferred ${transfer.toFixed(0)} EGP from ${getMember(state.currentUserId).name}`;
+
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses'), {
+                    section: exp.section,
+                    paymentSource: exp.paymentSource,
+                    contributorId: toId,
+                    submittedById: state.currentUserId,
+                    date: exp.date,
+                    amount: transfer,
+                    note: exp.note ? `${exp.note} (${noteTag})` : noteTag,
+                    status: 'verified',
+                    createdAt: new Date().toISOString()
+                });
+
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'v2_expenses', exp.id);
+                if (rem <= 0.009) {
+                    await deleteDoc(ref);
+                } else {
+                    await updateDoc(ref, { amount: rem });
+                }
+
+                closeSelfSplitModal();
+                showToast(`Transferred ${formatEGP(transfer)} to ${getMember(toId).name}!`, 'success');
+            } catch (err) {
+                showToast('Transfer failed.', 'error');
+            }
+        }
+
+        // Private Debt Creation
+        async function handleAddPrivateDebt(e) {
+            e.preventDefault();
+            if (!currentUser || !db) return;
+            const lenderId = document.getElementById('debt-lender').value;
+            const borrowerId = document.getElementById('debt-borrower').value;
+            const amount = parseFloat(document.getElementById('debt-amount').value);
+            const note = document.getElementById('debt-note').value.trim();
+
+            if (lenderId === borrowerId) {
+                showToast('Lender and borrower must be different members.', 'error');
+                return;
+            }
+            if (!amount || amount <= 0) return;
+
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_debts'), {
+                    lenderId,
+                    borrowerId,
+                    amount,
+                    note,
+                    date: new Date().toISOString().split('T')[0],
+                    createdAt: new Date().toISOString()
+                });
+                document.getElementById('debt-amount').value = '';
+                document.getElementById('debt-note').value = '';
+                showToast('Private debt recorded (visible only to lender & borrower).', 'success');
+            } catch (err) {
+                showToast('Failed to save private debt.', 'error');
+            }
+        }
+
+        // Admin Controls
+        function unlockMasroorInline() {
+            const pin = document.getElementById('inline-admin-pin').value.trim();
+            if (pin === state.adminPin || pin === '1234') {
+                state.isAdminUnlocked = true;
+                state.currentUserId = 'masroor';
+                renderAll();
+                showToast('Masroor Admin unlocked!', 'success');
+            } else {
+                showToast('Wrong Admin PIN.', 'error');
+            }
+        }
+
+        function lockMasroorAdmin() {
+            state.isAdminUnlocked = false;
+            renderAll();
+            showToast('Admin locked.', 'info');
+        }
+
+        async function verifyQueueItem(kind, id, approve) {
+            if (!state.isAdminUnlocked || !currentUser || !db) return;
+            const colName = kind === 'expense' ? 'v2_expenses' : 'v2_reserves';
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', colName, id);
+            if (approve) {
+                await updateDoc(ref, { status: 'verified' });
+                showToast('Verified & published!', 'success');
+            } else {
+                await deleteDoc(ref);
+                showToast('Entry rejected.', 'info');
+            }
+        }
+
+        async function saveFixedMonthlyRates(e) {
+            e.preventDefault();
+            if (!state.isAdminUnlocked || !currentUser || !db) {
+                showToast('Unlock Masroor Admin first.', 'error');
+                return;
+            }
+            const wifi = parseFloat(document.getElementById('admin-rate-wifi').value) || 0;
+            const gas = parseFloat(document.getElementById('admin-rate-gas').value) || 0;
+            const rent = parseFloat(document.getElementById('admin-rate-rent').value) || 0;
+
+            const updated = {
+                ...state.monthlyRates,
+                [state.selectedMonth]: { wifi, gas, rent }
+            };
+            state.monthlyRates = updated;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room'), { monthlyRates: updated }, { merge: true });
+            renderAll();
+            showToast('Monthly fixed amounts saved!', 'success');
+        }
+
+        async function toggleMemberExemption(memberId, section, isExempt) {
+            if (!state.isAdminUnlocked || !currentUser || !db) {
+                showToast('Unlock Masroor Admin first.', 'error');
+                renderAll();
+                return;
+            }
+            const mEx = { ...(state.exemptions[state.selectedMonth] || {}) };
+            const currentList = new Set(mEx[memberId] || []);
+            if (isExempt) currentList.add(section);
+            else currentList.delete(section);
+            mEx[memberId] = Array.from(currentList);
+
+            const updated = { ...state.exemptions, [state.selectedMonth]: mEx };
+            state.exemptions = updated;
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room'), { exemptions: updated }, { merge: true });
+            renderAll();
+            showToast(`Updated ${section} exemption for ${getMember(memberId).name}.`, 'info');
+        }
+
+        // Toast & Confirm Helpers
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const borders = { success: 'border-emerald-500', error: 'border-rose-500', info: 'border-bagh-500' };
+            toast.className = `pointer-events-auto bg-slate-900 text-white border-l-4 ${borders[type] || borders.info} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold animate-fade-in`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 250);
+            }, 3000);
+        }
+
+        Object.assign(window, {
+            switchView,
+            toggleMobileSidebar,
+            changeSelectedCycle,
+            selectSection,
+            applyFixedRateToAmount,
+            toggleSourceMember,
+            handleAddExpenseSubmit,
+            handleAddReserveSubmit,
+            openPinLoginModal,
+            closePinLoginModal,
+            updatePinLoginHint,
+            submitMemberPinLogin,
+            quickSignInSelectedMember,
+            handleChangeOwnPin,
+            handleSaveAvatar,
+            openSelfSplitModal,
+            closeSelfSplitModal,
+            updateSelfSplitPreview,
+            submitSelfSplitTransfer,
+            handleAddPrivateDebt,
+            unlockMasroorInline,
+            lockMasroorAdmin,
+            verifyQueueItem,
+            saveFixedMonthlyRates,
+            toggleMemberExemption
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('exp-date').value = today;
+            document.getElementById('res-date').value = today;
+            renderAll();
+            initFirebase();
+        });
+    </script>
+</body>
+</html>
