@@ -49,6 +49,46 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
+    <!-- Full-Screen PIN Login Preface (Shown Before Entering App) -->
+    <div id="entry-login-screen" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 animate-fade-in">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-bagh-700 via-bagh-600 to-teal-600 text-white flex items-center justify-center shadow-sm text-xl">
+                    <i class="fa-solid fa-leaf"></i>
+                </div>
+                <div>
+                    <span class="px-2 py-0.5 rounded-md bg-bagh-50 text-bagh-700 border border-bagh-200 text-[10px] font-extrabold uppercase tracking-wider">Chaar Bagh • 8 Members</span>
+                    <h1 class="font-display text-xl font-extrabold text-slate-900 mt-0.5">Roommate PIN Login</h1>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-500 mb-5 leading-relaxed">
+                Select your name and enter your <strong>4-digit PIN</strong> to open your workspace. Default member PIN is <span class="font-mono font-bold text-slate-700">1111</span> (Masroor Admin PIN: <span class="font-mono font-bold text-slate-700">1234</span>).
+            </p>
+
+            <form onsubmit="submitEntryGateLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">1. Choose Your Name</label>
+                    <select id="gate-member-select" onchange="updateGatePinHint()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-bagh-500">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">2. Enter 4-Digit PIN</label>
+                    <input type="password" id="gate-pin-input" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="••••"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-bagh-500 outline-none text-center text-2xl tracking-[0.55em] font-extrabold">
+                    <p id="gate-pin-hint" class="text-[11px] text-slate-400 mt-1.5 text-center">Default 4-digit PIN: <span class="font-mono font-bold text-slate-600">1111</span></p>
+                </div>
+
+                <button type="submit" class="w-full py-3 px-4 rounded-xl bg-bagh-600 hover:bg-bagh-700 text-white text-sm font-extrabold shadow-md shadow-bagh-600/20 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Enter Chaar Bagh</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- Toast Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -689,8 +729,9 @@
 
         const state = {
             activeView: 'add-expense',
-            currentUserId: 'muhammed_vp',
-            selectedProfileId: 'muhammed_vp',
+            isAuthenticated: false,
+            currentUserId: null,
+            selectedProfileId: null,
             selectedMonth: getCurrentMonthKey(),
             isAdminUnlocked: false,
             adminPin: '1234',
@@ -1010,6 +1051,27 @@
             monthSel.innerHTML = sortedMonths.map(mk => `<option value="${mk}">${formatMonthLabel(mk)}</option>`).join('');
             monthSel.value = state.selectedMonth;
 
+            const opts = MEMBERS.map(m => `<option value="${m.id}">${m.name}${m.id === 'masroor' ? ' (Admin)' : ''}</option>`).join('');
+
+            // Populate Gate Select without defaulting to a signed-in session
+            const gateSel = document.getElementById('gate-member-select');
+            if (gateSel) {
+                const prevGateVal = gateSel.value;
+                gateSel.innerHTML = `<option value="" disabled ${!prevGateVal ? 'selected' : ''}>-- Select your name --</option>` + opts;
+                if (prevGateVal) gateSel.value = prevGateVal;
+            }
+
+            // Toggle Entry Login Preface vs Authenticated App
+            const gateEl = document.getElementById('entry-login-screen');
+            if (gateEl) {
+                gateEl.classList.toggle('hidden', state.isAuthenticated);
+                gateEl.classList.toggle('flex', !state.isAuthenticated);
+            }
+
+            if (!state.isAuthenticated || !state.currentUserId) {
+                return;
+            }
+
             // Current User Avatar & Header
             const user = getMember(state.currentUserId);
             const av = getMemberAvatar(user.id);
@@ -1023,7 +1085,6 @@
             document.getElementById('dash-user-role').textContent = user.id === 'masroor' ? (state.isAdminUnlocked ? 'Admin (Unlocked)' : 'Admin (Locked)') : 'Roommate';
 
             // Dropdowns
-            const opts = MEMBERS.map(m => `<option value="${m.id}">${m.name}${m.id === 'masroor' ? ' (Admin)' : ''}</option>`).join('');
             const expContrib = document.getElementById('exp-contributor');
             if (expContrib) {
                 expContrib.innerHTML = opts;
@@ -1603,6 +1664,53 @@
         }
 
         // 4-Digit PIN Login & Customization
+        function updateGatePinHint() {
+            const id = document.getElementById('gate-member-select').value;
+            const hint = document.getElementById('gate-pin-hint');
+            if (!id) {
+                hint.innerHTML = 'Select your name and enter your 4-digit PIN.';
+                return;
+            }
+            hint.innerHTML = id === 'masroor'
+                ? 'Masroor Admin default PIN: <span class="font-mono font-bold text-slate-600">1234</span> (or custom)'
+                : 'Default 4-digit PIN: <span class="font-mono font-bold text-slate-600">1111</span> (or your updated PIN)';
+        }
+
+        function submitEntryGateLogin(e) {
+            e.preventDefault();
+            const id = document.getElementById('gate-member-select').value;
+            const pin = document.getElementById('gate-pin-input').value.trim();
+
+            if (!id) {
+                showToast('Please select your name first.', 'error');
+                return;
+            }
+
+            if (id === 'masroor' && pin === state.adminPin) {
+                state.currentUserId = 'masroor';
+                state.selectedProfileId = 'masroor';
+                state.isAdminUnlocked = true;
+                state.isAuthenticated = true;
+                document.getElementById('gate-pin-input').value = '';
+                renderAll();
+                showToast('Welcome Masroor! Admin unlocked.', 'success');
+                return;
+            }
+
+            const expected = state.memberPins[id] || '1111';
+            if (pin === expected) {
+                state.currentUserId = id;
+                state.selectedProfileId = id;
+                state.isAdminUnlocked = false;
+                state.isAuthenticated = true;
+                document.getElementById('gate-pin-input').value = '';
+                renderAll();
+                showToast(`Welcome ${getMember(id).name}!`, 'success');
+            } else {
+                showToast('Incorrect 4-digit PIN. Try again.', 'error');
+            }
+        }
+
         function openPinLoginModal(preselectId) {
             const sel = document.getElementById('pin-login-member');
             sel.innerHTML = MEMBERS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
@@ -1907,6 +2015,8 @@
             toggleSourceMember,
             handleAddExpenseSubmit,
             handleAddReserveSubmit,
+            updateGatePinHint,
+            submitEntryGateLogin,
             openPinLoginModal,
             closePinLoginModal,
             updatePinLoginHint,
