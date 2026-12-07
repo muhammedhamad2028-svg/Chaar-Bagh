@@ -12,6 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 
     <script>
+        // Configure Tailwind theme tokens and custom Chaar Bagh brand colors
         tailwind.config = {
             theme: {
                 extend: {
@@ -33,9 +34,10 @@
                     }
                 }
             }
-        }
+        };
     </script>
     <style>
+        /* Subtle custom scrollbars and smooth fade-in transitions */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
@@ -89,7 +91,7 @@
         </div>
     </div>
 
-    <!-- Toast Container -->
+    <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Custom Confirm Modal -->
@@ -527,7 +529,7 @@
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h3 class="text-lg font-bold text-slate-900">Reserve Money & Rollover Ledger</h3>
-                                <p class="text-xs text-slate-500">Shows rolled-over balance from previous month, current deposits, reserve used, and carried-over balance</p>
+                                <p class="text-xs text-slate-500">Shows current reserve deposits, pending reserve items, and rolled-over balance</p>
                             </div>
                         </div>
                         <div id="reserve-summary-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -611,7 +613,7 @@
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-900">Member Exemptions (Leave / Absence)</h3>
-                            <p class="text-xs text-slate-500">Exempt a member from Room Rent, Wi-Fi, Gas, or Baithul Maal when away for a month or two weeks.</p>
+                            <p class="text-xs text-slate-500">Exempt a member from Room Rent, Wi-Fi, Gas, or Baithul Maal when away.</p>
                         </div>
                         <div id="admin-exemptions-matrix" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
                             <!-- Populated dynamically -->
@@ -663,9 +665,9 @@
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // =========================================================================
+        // =====================================================================
         // 1. CONSTANTS & EXACT 8 MEMBERS (VERSION 2)
-        // =========================================================================
+        // =====================================================================
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'chaar-bagh-v2';
 
         const EXTERNAL_FIREBASE_CONFIG = {
@@ -682,28 +684,28 @@
             : EXTERNAL_FIREBASE_CONFIG;
 
         const MEMBERS = [
-            { id: 'hafiz_faiz',   name: 'Hafiz Faiz',   role: 'Member', color: 'bg-emerald-600' },
-            { id: 'muhammed_rafi',name: 'Muhammed Rafi',role: 'Member', color: 'bg-teal-600' },
-            { id: 'masroor',      name: 'Masroor',      role: 'Admin',  color: 'bg-indigo-600' },
-            { id: 'muhammed_vp',  name: 'Muhammed VP',  role: 'Member', color: 'bg-slate-800' },
-            { id: 'nabeel',       name: 'Nabeel',       role: 'Member', color: 'bg-cyan-600' },
-            { id: 'mansoor',      name: 'Mansoor',      role: 'Member', color: 'bg-rose-600' },
-            { id: 'mufeed',       name: 'Mufeed',       role: 'Member', color: 'bg-violet-600' },
-            { id: 'shamil',       name: 'Shamil',       role: 'Member', color: 'bg-amber-600' }
+            { id: 'hafiz_faiz',    name: 'Hafiz Faiz',    role: 'Member', color: 'bg-emerald-600' },
+            { id: 'muhammed_rafi', name: 'Muhammed Rafi', role: 'Member', color: 'bg-teal-600' },
+            { id: 'masroor',       name: 'Masroor',       role: 'Admin',  color: 'bg-indigo-600' },
+            { id: 'muhammed_vp',   name: 'Muhammed VP',   role: 'Member', color: 'bg-slate-800' },
+            { id: 'nabeel',        name: 'Nabeel',        role: 'Member', color: 'bg-cyan-600' },
+            { id: 'mansoor',       name: 'Mansoor',       role: 'Member', color: 'bg-rose-600' },
+            { id: 'mufeed',        name: 'Mufeed',        role: 'Member', color: 'bg-violet-600' },
+            { id: 'shamil',        name: 'Shamil',        role: 'Member', color: 'bg-amber-600' }
         ];
 
         const SECTIONS = ['Baithul Maal', 'Wi-Fi', 'Gas', 'Room Rent'];
 
         const SECTION_META = {
-            'Baithul Maal': { icon: 'fa-basket-shopping', badge: 'bg-emerald-100 text-emerald-800', desc: 'Variable room purchases & groceries' },
-            'Wi-Fi':          { icon: 'fa-wifi',            badge: 'bg-cyan-100 text-cyan-800',       desc: 'Can occur 1x, 2x, 3x or more per month' },
-            'Gas':            { icon: 'fa-fire-flame-simple', badge: 'bg-orange-100 text-orange-800', desc: 'Can occur 1x, 2x, 3x or more per month' },
-            'Room Rent':      { icon: 'fa-building',        badge: 'bg-indigo-100 text-indigo-800',   desc: 'Monthly fixed room rent' }
+            'Baithul Maal': { icon: 'fa-basket-shopping',   badge: 'bg-emerald-100 text-emerald-800', desc: 'Variable room purchases & groceries' },
+            'Wi-Fi':          { icon: 'fa-wifi',              badge: 'bg-cyan-100 text-cyan-800',       desc: 'Can occur 1x, 2x, 3x or more per month' },
+            'Gas':            { icon: 'fa-fire-flame-simple', badge: 'bg-orange-100 text-orange-800',   desc: 'Can occur 1x, 2x, 3x or more per month' },
+            'Room Rent':      { icon: 'fa-building',          badge: 'bg-indigo-100 text-indigo-800',   desc: 'Monthly fixed room rent' }
         };
 
-        // =========================================================================
-        // 2. STATE & FIREBASE REFS
-        // =========================================================================
+        // =====================================================================
+        // 2. APPLICATION STATE & FIREBASE SYNCHRONIZATION
+        // =====================================================================
         let app = null;
         let auth = null;
         let db = null;
@@ -712,13 +714,6 @@
         function getCurrentMonthKey() {
             const d = new Date();
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        }
-
-        function getPrevMonthKey(monthKey) {
-            const [y, m] = monthKey.split('-').map(Number);
-            let py = y, pm = m - 1;
-            if (pm <= 0) { pm = 12; py -= 1; }
-            return `${py}-${String(pm).padStart(2, '0')}`;
         }
 
         function formatMonthLabel(monthKey) {
@@ -736,12 +731,12 @@
             isAdminUnlocked: false,
             adminPin: '1234',
             memberPins: {},     // { memberId: '1111' }
-            memberAvatars: {},  // { memberId: { initialsOrEmoji, bgClass } }
+            memberAvatars: {},  // { memberId: { label, bgClass } }
             monthlyRates: {},   // { 'YYYY-MM': { wifi: 0, gas: 0, rent: 0 } }
             exemptions: {},     // { 'YYYY-MM': { memberId: ['Room Rent', ...] } }
             expenses: [],
             reserves: [],
-            debts: [],          // { id, lenderId, borrowerId, amount, note, date }
+            debts: [],
             selfSplitContext: null
         };
 
@@ -762,6 +757,7 @@
             const label = document.getElementById('live-sync-text');
             if (!dot || !label) return;
             label.textContent = text;
+            label.title = text;
             if (mode === 'live') {
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
             } else if (mode === 'error') {
@@ -769,6 +765,23 @@
             } else {
                 dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
             }
+        }
+
+        function formatFirebaseSyncError(err) {
+            const code = err && err.code ? String(err.code) : '';
+            if (code.includes('admin-restricted-operation') || code.includes('operation-not-allowed')) {
+                return 'Enable Anonymous Auth';
+            }
+            if (code.includes('permission-denied')) {
+                return 'Firestore Rules Denied';
+            }
+            if (code.includes('not-found') || code.includes('failed-precondition')) {
+                return 'Create Firestore DB';
+            }
+            if (code.includes('network-request-failed')) {
+                return 'Network Blocked';
+            }
+            return code ? `Err: ${code.replace('auth/', '').replace('firestore/', '')}` : 'Sync Error';
         }
 
         async function initFirebase() {
@@ -798,8 +811,9 @@
                 });
             } catch (err) {
                 console.error('Firebase init error:', err);
-                setSyncBadge('error', 'Sync Error');
-                showToast('Check Firebase Auth (Anonymous) & Firestore DB.', 'error');
+                const msg = formatFirebaseSyncError(err);
+                setSyncBadge('error', msg);
+                showToast(`${msg}. Check Firebase Console (Anonymous Auth + Firestore).`, 'error');
             }
         }
 
@@ -825,31 +839,35 @@
                     }, { merge: true }).catch(() => {});
                 }
                 renderAll();
-            }, () => setSyncBadge('error', 'Sync Error'));
+            }, (err) => setSyncBadge('error', formatFirebaseSyncError(err)));
 
             onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses'), (snap) => {
                 state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 setSyncBadge('live', 'Live Sync');
                 renderAll();
-            }, () => setSyncBadge('error', 'Sync Error'));
+            }, (err) => setSyncBadge('error', formatFirebaseSyncError(err)));
 
             onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_reserves'), (snap) => {
                 state.reserves = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderAll();
-            }, () => setSyncBadge('error', 'Sync Error'));
+            }, (err) => setSyncBadge('error', formatFirebaseSyncError(err)));
 
             onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_debts'), (snap) => {
                 state.debts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderAll();
-            }, () => setSyncBadge('error', 'Sync Error'));
+            }, (err) => setSyncBadge('error', formatFirebaseSyncError(err)));
         }
 
-        // =========================================================================
-        // 3. CALCULATION ENGINE (4 SECTIONS, EXEMPTIONS, RESERVE & ROLLOVER)
-        // =========================================================================
+        // =====================================================================
+        // 3. FINANCIAL & ROLLOVER CALCULATIONS
+        // =====================================================================
         function getMonthKeyFromDate(dateStr) {
             if (!dateStr || dateStr.length < 7) return getCurrentMonthKey();
             return dateStr.slice(0, 7);
+        }
+
+        function getMember(id) {
+            return MEMBERS.find(m => m.id === id) || MEMBERS[0];
         }
 
         function getMemberAvatar(memberId) {
@@ -875,24 +893,8 @@
             const verifiedReserves = monthReserves.filter(r => r.status === 'verified');
             const pendingReserves = monthReserves.filter(r => r.status === 'pending');
 
-            // Previous month rollover per member
-            const prevKey = getPrevMonthKey(monthKey);
-            const prevCalc = monthKey === getCurrentMonthKey() && !state.expenses.some(e => getMonthKeyFromDate(e.date) === prevKey) && !state.reserves.some(r => getMonthKeyFromDate(r.date) === prevKey)
-                ? null
-                : null;
-
-            const sectionTotals = {
-                'Baithul Maal': 0,
-                'Wi-Fi': 0,
-                'Gas': 0,
-                'Room Rent': 0
-            };
-            const sectionEntryCounts = {
-                'Baithul Maal': 0,
-                'Wi-Fi': 0,
-                'Gas': 0,
-                'Room Rent': 0
-            };
+            const sectionTotals = { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 };
+            const sectionEntryCounts = { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 };
 
             verifiedExpenses.forEach(e => {
                 if (sectionTotals[e.section] !== undefined) {
@@ -901,7 +903,6 @@
                 }
             });
 
-            // Per-member contributions by section & payment source
             const memberStats = {};
             MEMBERS.forEach(m => {
                 memberStats[m.id] = {
@@ -935,7 +936,6 @@
                 }
             });
 
-            // Obligation share per section among non-exempt members
             SECTIONS.forEach(sec => {
                 const secTotal = sectionTotals[sec];
                 const eligibleMembers = MEMBERS.filter(m => !isMemberExempt(monthKey, m.id, sec));
@@ -946,18 +946,15 @@
                 });
             });
 
-            // Net balance: (Pocket Paid + Reserve Deposits) - Obligation Share
             Object.values(memberStats).forEach(ms => {
                 const totalCredit = ms.pocketPaid + ms.reserveDeposits;
                 ms.netBalance = Math.round((totalCredit - ms.obligationShare) * 100) / 100;
                 if (Math.abs(ms.netBalance) < 0.05) ms.netBalance = 0;
 
-                // Reserve balance at end of month rolls over if unused reserve > 0
                 const unusedReserve = Math.max(0, ms.reserveDeposits - ms.reserveUsed);
                 ms.rolloverNextMonth = Math.round(unusedReserve * 100) / 100;
             });
 
-            // Simplified settlement transfers
             const debtors = [];
             const creditors = [];
             Object.values(memberStats).forEach(ms => {
@@ -997,18 +994,13 @@
                 totalReserveVerified,
                 totalReserveRollover,
                 memberStats,
-                transfers,
-                prevCalc
+                transfers
             };
         }
 
-        // =========================================================================
+        // =====================================================================
         // 4. RENDERING FUNCTIONS
-        // =========================================================================
-        function getMember(id) {
-            return MEMBERS.find(m => m.id === id) || MEMBERS[0];
-        }
-
+        // =====================================================================
         function formatEGP(val) {
             return `${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EGP`;
         }
@@ -1035,7 +1027,6 @@
         }
 
         function populateSelectorsAndHeader() {
-            // Months
             const monthSet = new Set([getCurrentMonthKey()]);
             const [cy, cm] = getCurrentMonthKey().split('-').map(Number);
             for (let k = 1; k <= 3; k++) {
@@ -1053,7 +1044,6 @@
 
             const opts = MEMBERS.map(m => `<option value="${m.id}">${m.name}${m.id === 'masroor' ? ' (Admin)' : ''}</option>`).join('');
 
-            // Populate Gate Select without defaulting to a signed-in session
             const gateSel = document.getElementById('gate-member-select');
             if (gateSel) {
                 const prevGateVal = gateSel.value;
@@ -1061,18 +1051,14 @@
                 if (prevGateVal) gateSel.value = prevGateVal;
             }
 
-            // Toggle Entry Login Preface vs Authenticated App
             const gateEl = document.getElementById('entry-login-screen');
             if (gateEl) {
                 gateEl.classList.toggle('hidden', state.isAuthenticated);
                 gateEl.classList.toggle('flex', !state.isAuthenticated);
             }
 
-            if (!state.isAuthenticated || !state.currentUserId) {
-                return;
-            }
+            if (!state.isAuthenticated || !state.currentUserId) return;
 
-            // Current User Avatar & Header
             const user = getMember(state.currentUserId);
             const av = getMemberAvatar(user.id);
             document.getElementById('header-user-avatar').className = `w-6 h-6 rounded-full ${av.bgClass} text-white text-[10px] flex items-center justify-center font-extrabold`;
@@ -1084,7 +1070,6 @@
             document.getElementById('dash-user-name').textContent = user.name;
             document.getElementById('dash-user-role').textContent = user.id === 'masroor' ? (state.isAdminUnlocked ? 'Admin (Unlocked)' : 'Admin (Locked)') : 'Roommate';
 
-            // Dropdowns
             const expContrib = document.getElementById('exp-contributor');
             if (expContrib) {
                 expContrib.innerHTML = opts;
@@ -1101,7 +1086,6 @@
                 pinSel.value = state.currentUserId;
             }
 
-            // Sidebar 8 members quick list
             document.getElementById('sidebar-members-list').innerHTML = MEMBERS.map(m => {
                 const mav = getMemberAvatar(m.id);
                 const isMe = m.id === state.currentUserId;
@@ -1160,6 +1144,7 @@
         }
 
         function renderPersonalProfiles(calc) {
+            if (!state.selectedProfileId) return;
             const tabContainer = document.getElementById('profile-member-tabs');
             tabContainer.innerHTML = MEMBERS.map(m => {
                 const av = getMemberAvatar(m.id);
@@ -1179,7 +1164,6 @@
             const ms = calc.memberStats[targetId];
             const isOwnProfile = targetId === state.currentUserId;
 
-            // Who owes me / whom I owe for this member
             const owesMeList = [];
             const iOweList = [];
             if (ms.netBalance > 0.05) {
@@ -1188,7 +1172,6 @@
                 calc.transfers.filter(t => t.from === targetMember.name).forEach(t => iOweList.push(`You owe ${t.to} ${formatEGP(t.amount)}`));
             }
 
-            // My verified entries that can be split/transferred to another member
             const myVerifiedExpenses = state.expenses.filter(e =>
                 getMonthKeyFromDate(e.date) === state.selectedMonth &&
                 e.status === 'verified' &&
@@ -1196,7 +1179,6 @@
                 Number(e.amount) > 0.01
             );
 
-            // Private debts: visible ONLY if currentUserId is lenderId or borrowerId
             const visibleDebts = state.debts.filter(d =>
                 d.lenderId === state.currentUserId || d.borrowerId === state.currentUserId
             ).filter(d => d.lenderId === targetId || d.borrowerId === targetId);
@@ -1204,7 +1186,6 @@
             const avatarColors = ['bg-emerald-600', 'bg-indigo-600', 'bg-rose-600', 'bg-amber-600', 'bg-cyan-600', 'bg-violet-600', 'bg-slate-800'];
 
             document.getElementById('personal-profile-container').innerHTML = `
-                <!-- Profile Header + Extended Preface When Viewing Own Profile -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
                         <div class="flex items-center gap-3.5">
@@ -1223,7 +1204,6 @@
                     </div>
 
                     ${isOwnProfile ? `
-                        <!-- Extended Personal Preface (Only Shown When Opening Own Profile) -->
                         <div class="p-4 rounded-2xl bg-bagh-50/70 border border-bagh-200 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <h4 class="text-xs font-extrabold uppercase tracking-wider text-bagh-900">Personal Month-End Preface</h4>
@@ -1244,7 +1224,6 @@
                         </div>
                     ` : ''}
 
-                    <!-- Contributions to Each of the 4 Sections -->
                     <div>
                         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Contributions Across Four Sections</h4>
                         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1258,7 +1237,6 @@
                     </div>
 
                     ${isOwnProfile ? `
-                        <!-- PIN Change & Avatar Customizer -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
                             <form onsubmit="handleChangeOwnPin(event)" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                                 <p class="text-xs font-bold text-slate-800">Change Your 4-Digit PIN</p>
@@ -1282,7 +1260,6 @@
                             </form>
                         </div>
 
-                        <!-- Self-Split / Transfer Own Verified Contribution -->
                         <div class="pt-3 border-t border-slate-100">
                             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Split / Transfer Your Verified Contributions</h4>
                             ${myVerifiedExpenses.length === 0 ? '<p class="text-xs text-slate-400">No verified entries in this month to split.</p>' : `
@@ -1308,7 +1285,6 @@
                     ` : ''}
                 </div>
 
-                <!-- Private 1-on-1 Debt Details (Visible Only to Lender & Borrower) -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
                     <div>
                         <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -1429,7 +1405,7 @@
             }).join('');
         }
 
-        function renderAdminSection(calc) {
+        function renderAdminSection() {
             const accessCard = document.getElementById('admin-access-card');
             if (state.isAdminUnlocked) {
                 accessCard.innerHTML = `
@@ -1510,9 +1486,9 @@
             `).join('');
         }
 
-        // =========================================================================
+        // =====================================================================
         // 5. NAVIGATION, FORMS, PIN AUTH, SELF-SPLIT & ADMIN ACTIONS
-        // =========================================================================
+        // =====================================================================
         function switchView(viewName) {
             state.activeView = viewName;
             document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
@@ -1663,7 +1639,6 @@
             }
         }
 
-        // 4-Digit PIN Login & Customization
         function updateGatePinHint() {
             const id = document.getElementById('gate-member-select').value;
             const hint = document.getElementById('gate-pin-hint');
@@ -1714,7 +1689,7 @@
         function openPinLoginModal(preselectId) {
             const sel = document.getElementById('pin-login-member');
             sel.innerHTML = MEMBERS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
-            sel.value = preselectId || state.currentUserId;
+            sel.value = preselectId || state.currentUserId || MEMBERS[0].id;
             document.getElementById('pin-login-input').value = '';
             updatePinLoginHint();
             const m = document.getElementById('pin-login-modal');
@@ -1745,6 +1720,7 @@
                 state.currentUserId = 'masroor';
                 state.selectedProfileId = 'masroor';
                 state.isAdminUnlocked = true;
+                state.isAuthenticated = true;
                 closePinLoginModal();
                 renderAll();
                 showToast('Signed in as Masroor (Admin unlocked)!', 'success');
@@ -1756,6 +1732,7 @@
                 state.currentUserId = id;
                 state.selectedProfileId = id;
                 if (id !== 'masroor') state.isAdminUnlocked = false;
+                state.isAuthenticated = true;
                 closePinLoginModal();
                 renderAll();
                 showToast(`Signed in as ${getMember(id).name}!`, 'success');
@@ -1803,7 +1780,6 @@
             showToast('Avatar saved!', 'success');
         }
 
-        // Self-Split / Transfer Own Verified Contribution
         function openSelfSplitModal(expenseId) {
             const exp = state.expenses.find(x => x.id === expenseId);
             if (!exp) return;
@@ -1889,7 +1865,6 @@
             }
         }
 
-        // Private Debt Creation
         async function handleAddPrivateDebt(e) {
             e.preventDefault();
             if (!currentUser || !db) return;
@@ -1921,12 +1896,12 @@
             }
         }
 
-        // Admin Controls
         function unlockMasroorInline() {
             const pin = document.getElementById('inline-admin-pin').value.trim();
             if (pin === state.adminPin || pin === '1234') {
                 state.isAdminUnlocked = true;
                 state.currentUserId = 'masroor';
+                state.isAuthenticated = true;
                 renderAll();
                 showToast('Masroor Admin unlocked!', 'success');
             } else {
@@ -1992,7 +1967,6 @@
             showToast(`Updated ${section} exemption for ${getMember(memberId).name}.`, 'info');
         }
 
-        // Toast & Confirm Helpers
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -2045,4 +2019,4 @@
         });
     </script>
 </body>
-</html> 
+</html>
