@@ -1053,7 +1053,18 @@
 
             const pMember = getMember(state.selectedProfileId);
             const pStats = calc.memberStats[pMember.id];
-            document.getElementById('personal-profile-container').innerHTML = `<div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+            const owesMe = [];
+            const iOwe = [];
+            if (pStats.netBalance > 0.05) {
+                calc.transfers.filter(t => t.to === pMember.name).forEach(t => owesMe.push(`${t.from} owes ${pMember.name} ${formatEGP(t.amount)}`));
+            } else if (pStats.netBalance < -0.05) {
+                calc.transfers.filter(t => t.from === pMember.name).forEach(t => iOwe.push(`${pMember.name} owes ${t.to} ${formatEGP(t.amount)}`));
+            }
+            const personalDebts = state.debts
+                .filter(d => d.lenderId === state.currentUserId || d.borrowerId === state.currentUserId)
+                .filter(d => d.lenderId === pMember.id || d.borrowerId === pMember.id);
+
+            document.getElementById('personal-profile-container').innerHTML = `<div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                     <div><h3 class="text-xl font-extrabold text-slate-900">${escapeHtml(pMember.name)}</h3><p class="text-xs text-slate-500">Net balance: <strong>${formatEGP(pStats.netBalance)}</strong></p></div>
                     ${pMember.id === state.currentUserId ? `<form onsubmit="handleChangeOwnPin(event)" class="flex gap-2">
@@ -1061,11 +1072,55 @@
                         <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Save PIN</button>
                     </form>` : ''}
                 </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                        <p class="font-bold text-emerald-800 mb-1">Who Owes ${escapeHtml(pMember.name)}</p>
+                        ${owesMe.length ? owesMe.map(x => `<p class="text-slate-700">• ${escapeHtml(x)}</p>`).join('') : '<p class="text-slate-400">Nobody owes them in settlement.</p>'}
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+                        <p class="font-bold text-rose-800 mb-1">Whom ${escapeHtml(pMember.name)} Owes</p>
+                        ${iOwe.length ? iOwe.map(x => `<p class="text-slate-700">• ${escapeHtml(x)}</p>`).join('') : '<p class="text-slate-400">They do not owe anyone in settlement.</p>'}
+                    </div>
+                </div>
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     ${SECTIONS.map(sec => `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
                         <span class="text-[11px] font-bold text-slate-500 block">${sec}</span>
                         <span class="text-base font-extrabold text-slate-900">${formatEGP(pStats.sectionContributions[sec])}</span>
                     </div>`).join('')}
+                </div>
+                <div class="pt-4 border-t border-slate-100 space-y-3">
+                    <div>
+                        <h4 class="text-sm font-extrabold text-slate-900">Personal Debt Records (Two-Party Only)</h4>
+                        <p class="text-xs text-slate-500">Only visible to the lender and borrower involved.</p>
+                    </div>
+                    <form onsubmit="handleAddPersonalDebt(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Gave (Lender)</label>
+                            <select id="pdebt-lender" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold">
+                                ${MEMBERS.map(m => `<option value="${m.id}" ${m.id === state.currentUserId ? 'selected' : ''}>${m.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Took (Borrower)</label>
+                            <select id="pdebt-borrower" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-bold">
+                                ${MEMBERS.map(m => `<option value="${m.id}" ${m.id === pMember.id && m.id !== state.currentUserId ? 'selected' : ''}>${m.name}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Amount (EGP)</label>
+                            <input type="number" id="pdebt-amount" step="0.01" min="0.01" required placeholder="200" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white font-extrabold">
+                        </div>
+                        <div class="flex flex-col justify-end gap-1.5">
+                            <input type="text" id="pdebt-note" placeholder="Note" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                            <button type="submit" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">Record Debt</button>
+                        </div>
+                    </form>
+                    <div class="space-y-2 text-xs">
+                        ${personalDebts.length ? personalDebts.map(d => `<div class="p-3 rounded-xl bg-indigo-50/40 border border-indigo-200/70 flex items-center justify-between">
+                            <div><strong>${escapeHtml(getMember(d.lenderId).name)}</strong> lent to <strong>${escapeHtml(getMember(d.borrowerId).name)}</strong> • ${d.date}${d.note ? ` • ${escapeHtml(d.note)}` : ''}</div>
+                            <strong class="text-indigo-700">${formatEGP(d.amount)}</strong>
+                        </div>`).join('') : '<p class="text-slate-400">No personal debt records visible to you here.</p>'}
+                    </div>
                 </div>
             </div>`;
 
@@ -1348,6 +1403,28 @@
             showToast('PIN updated!', 'success');
         }
 
+        async function handleAddPersonalDebt(e) {
+            e.preventDefault();
+            if (!currentUser || !db) return;
+            const lenderId = document.getElementById('pdebt-lender').value;
+            const borrowerId = document.getElementById('pdebt-borrower').value;
+            const amount = parseFloat(document.getElementById('pdebt-amount').value);
+            const note = document.getElementById('pdebt-note').value.trim();
+            if (lenderId === borrowerId) {
+                showToast('Lender and borrower must be different roommates.', 'error');
+                return;
+            }
+            if (!amount || amount <= 0) return;
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_debts'), {
+                lenderId, borrowerId, amount, note,
+                date: new Date().toISOString().split('T')[0],
+                createdAt: new Date().toISOString()
+            });
+            document.getElementById('pdebt-amount').value = '';
+            document.getElementById('pdebt-note').value = '';
+            showToast('Personal debt recorded!', 'success');
+        }
+
         function unlockMasroorInline() {
             const pin = document.getElementById('inline-admin-pin').value.trim();
             if (pin === state.adminPin || pin === '1234') {
@@ -1408,7 +1485,7 @@
             updateGatePinHint, submitEntryGateLogin, openSwitchMember, switchView, toggleMobileSidebar,
             changeSelectedCycle, toggleBaithulGrocerySelect, toggleExpenseSourceUI, selectSection,
             applyFixedRateToAmount, handleAddExpenseSubmit, handleAddReserveSubmit, handleAddDonationSubmit,
-            handleChangeOwnPin, unlockMasroorInline, verifyQueueItem, saveFixedMonthlyRates,
+            handleChangeOwnPin, handleAddPersonalDebt, unlockMasroorInline, verifyQueueItem, saveFixedMonthlyRates,
             toggleMemberExemption, toggleEntryExemption
         });
 
