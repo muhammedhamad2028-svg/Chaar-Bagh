@@ -3,16 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chaar Bagh v2 — Room Expense & Reserve Manager</title>
-    <!-- Tailwind CSS -->
+    <title>Chaar Bagh — Hostel Expense & Fund Manager</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-
     <script>
-        // Configure Tailwind theme tokens and custom Chaar Bagh brand colors
         tailwind.config = {
             theme: {
                 extend: {
@@ -34,10 +29,9 @@
                     }
                 }
             }
-        };
+        }
     </script>
     <style>
-        /* Subtle custom scrollbars and smooth fade-in transitions */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
@@ -51,7 +45,10 @@
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-    <!-- Full-Screen PIN Login Preface (Shown Before Entering App) -->
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Full-Screen PIN Login Preface -->
     <div id="entry-login-screen" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 animate-fade-in">
             <div class="flex items-center gap-3 mb-6">
@@ -65,15 +62,13 @@
             </div>
 
             <p class="text-xs text-slate-500 mb-5 leading-relaxed">
-                Select your name and enter your <strong>4-digit PIN</strong> to open your workspace. Default member PIN is <span class="font-mono font-bold text-slate-700">1111</span> (Masroor Admin PIN: <span class="font-mono font-bold text-slate-700">1234</span>).
+                Select your name and enter your <strong>4-digit PIN</strong> to enter the workspace. Default member PIN is <span class="font-mono font-bold text-slate-700">1111</span> (Masroor Admin PIN: <span class="font-mono font-bold text-slate-700">1234</span>).
             </p>
 
             <form onsubmit="submitEntryGateLogin(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">1. Choose Your Name</label>
-                    <select id="gate-member-select" onchange="updateGatePinHint()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-bagh-500">
-                        <!-- Populated dynamically -->
-                    </select>
+                    <select id="gate-member-select" onchange="updateGatePinHint()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 outline-none focus:ring-2 focus:ring-bagh-500"></select>
                 </div>
 
                 <div>
@@ -91,144 +86,11 @@
         </div>
     </div>
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- Custom Confirm Modal -->
-    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 animate-fade-in">
-            <div class="flex items-center gap-3 text-amber-600 mb-3">
-                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
-                </div>
-                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirm Action</h3>
-            </div>
-            <p id="confirm-message" class="text-slate-600 text-sm mb-6 leading-relaxed">Are you sure?</p>
-            <div class="flex justify-end gap-3">
-                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
-                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition">Confirm</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 4-Digit PIN Login Modal -->
-    <div id="pin-login-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 animate-fade-in">
-            <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 rounded-xl bg-bagh-100 text-bagh-700 flex items-center justify-center">
-                        <i class="fa-solid fa-key text-lg"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-bold text-slate-900">4-Digit PIN Login</h3>
-                        <p id="pin-login-subtitle" class="text-xs text-slate-500">Sign in to your roommate account</p>
-                    </div>
-                </div>
-                <button onclick="closePinLoginModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-
-            <form onsubmit="submitMemberPinLogin(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Select Member</label>
-                    <select id="pin-login-member" onchange="updatePinLoginHint()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-bagh-500">
-                        <!-- Populated dynamically -->
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Enter 4-Digit PIN *</label>
-                    <input type="password" id="pin-login-input" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="••••"
-                        class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-bagh-500 outline-none text-center text-2xl tracking-[0.5em] font-extrabold">
-                    <p id="pin-login-hint" class="text-[11px] text-slate-400 mt-1.5 text-center">Default PIN for new accounts: <span class="font-mono font-bold text-slate-600">1111</span></p>
-                </div>
-
-                <div class="flex gap-2">
-                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-bagh-600 hover:bg-bagh-700 text-white text-sm font-bold shadow-sm transition">
-                        Sign In With PIN
-                    </button>
-                    <button type="button" onclick="quickSignInSelectedMember()" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-                        Quick Fill
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Self-Split / Transfer Own Verified Contribution Modal -->
-    <div id="self-split-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
-            <div class="flex items-center justify-between mb-4">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
-                        <i class="fa-solid fa-code-branch text-lg"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-bold text-slate-900">Split / Transfer Contribution</h3>
-                        <p class="text-xs text-slate-500">Transfer part or all of your verified entry to another member</p>
-                    </div>
-                </div>
-                <button onclick="closeSelfSplitModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1 mb-4">
-                <div class="flex justify-between">
-                    <span class="text-slate-500">From You:</span>
-                    <strong id="self-split-from" class="text-slate-900">—</strong>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-500">Entry:</span>
-                    <strong id="self-split-desc" class="text-slate-800 truncate max-w-[200px]">—</strong>
-                </div>
-                <div class="flex justify-between">
-                    <span class="text-slate-500">Verified Amount:</span>
-                    <strong id="self-split-orig" class="text-indigo-700">0.00 EGP</strong>
-                </div>
-            </div>
-
-            <form onsubmit="submitSelfSplitTransfer(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Transfer To Roommate *</label>
-                    <select id="self-split-to" required onchange="updateSelfSplitPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
-                        <!-- Populated dynamically -->
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Amount to Transfer (EGP) *</label>
-                    <div class="relative">
-                        <input type="number" id="self-split-amount" step="0.01" min="0.01" required oninput="updateSelfSplitPreview()"
-                            class="w-full pl-3.5 pr-12 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-extrabold">
-                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">EGP</span>
-                    </div>
-                </div>
-
-                <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs space-y-1.5">
-                    <p class="font-bold text-indigo-900 uppercase text-[10px] tracking-wider">Preview After Transfer:</p>
-                    <div class="flex justify-between text-slate-700">
-                        <span>Your remaining entry:</span>
-                        <strong id="self-split-rem-val" class="text-slate-900">0.00 EGP</strong>
-                    </div>
-                    <div class="flex justify-between text-indigo-800">
-                        <span id="self-split-to-label">Recipient gets:</span>
-                        <strong id="self-split-to-val" class="text-indigo-700">0.00 EGP</strong>
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeSelfSplitModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
-                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
-                        <i class="fa-solid fa-check mr-1"></i> Transfer Now
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- Top Header Bar -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <button onclick="toggleMobileSidebar()" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition" aria-label="Toggle Dashboard">
+                <button onclick="toggleMobileSidebar()" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition" aria-label="Toggle Menu">
                     <i class="fa-solid fa-bars"></i>
                 </button>
                 <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-bagh-700 via-bagh-600 to-teal-600 text-white flex items-center justify-center shadow-sm">
@@ -237,32 +99,27 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="font-display text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-none">Chaar Bagh</h1>
-                        <span class="px-2 py-0.5 rounded-md bg-bagh-50 text-bagh-700 border border-bagh-200 text-[10px] font-bold uppercase tracking-wider">v2 • 8 Members • EGP</span>
+                        <span class="px-2 py-0.5 rounded-md bg-bagh-50 text-bagh-700 border border-bagh-200 text-[10px] font-bold uppercase tracking-wider">8 Members • EGP</span>
                     </div>
                     <p class="text-[11px] text-slate-500 font-medium mt-0.5">Baithul Maal • Wi-Fi • Gas • Room Rent • Reserve Money</p>
                 </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <!-- Month Cycle Selector -->
                 <div class="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200/80">
                     <i class="fa-regular fa-calendar text-bagh-600 text-xs"></i>
                     <div class="flex flex-col">
                         <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 leading-none">Month</span>
-                        <select id="cycle-selector" onchange="changeSelectedCycle(this.value)" class="bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer mt-0.5">
-                            <!-- Populated dynamically -->
-                        </select>
+                        <select id="cycle-selector" onchange="changeSelectedCycle(this.value)" class="bg-transparent text-xs font-bold text-slate-800 outline-none cursor-pointer mt-0.5"></select>
                     </div>
                 </div>
 
-                <!-- Signed-In Member / PIN Login Button -->
-                <button onclick="openPinLoginModal()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-800 transition">
-                    <span id="header-user-avatar" class="w-6 h-6 rounded-full bg-slate-800 text-white text-[11px] flex items-center justify-center font-extrabold">M</span>
+                <button onclick="openSwitchMember()" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-bold text-slate-800 transition">
+                    <span id="header-user-avatar" class="w-6 h-6 rounded-full bg-slate-800 text-white text-[10px] flex items-center justify-center font-extrabold">M</span>
                     <span id="header-user-name">Muhammed VP</span>
-                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] text-bagh-700 font-extrabold">PIN</span>
+                    <span class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] text-bagh-700 font-extrabold">Switch</span>
                 </button>
 
-                <!-- Live Sync Pill -->
                 <div id="live-sync-pill" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-bold text-slate-600">
                     <span id="live-sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                     <span id="live-sync-text">Connecting...</span>
@@ -271,33 +128,29 @@
         </div>
     </header>
 
-    <!-- Mobile Backdrop for Left Dashboard -->
+    <!-- Mobile Backdrop -->
     <div id="sidebar-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
 
-    <!-- Main Shell: Left Dashboard Sidebar + Right Workspace -->
+    <!-- Main Shell -->
     <div class="flex-grow max-w-[1440px] w-full mx-auto flex flex-col lg:flex-row">
 
-        <!-- LEFT DASHBOARD SIDEBAR -->
+        <!-- Left Dashboard Sidebar -->
         <aside id="left-dashboard" class="fixed lg:static inset-y-0 left-0 z-40 w-72 shrink-0 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between p-4">
             <div class="space-y-5 overflow-y-auto">
-                <!-- Signed-In Roommate Summary -->
                 <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <div id="dash-user-avatar" class="w-10 h-10 rounded-xl bg-slate-800 text-white font-extrabold text-sm flex items-center justify-center shrink-0">M</div>
+                        <div id="dash-user-avatar" class="w-10 h-10 rounded-xl bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center shrink-0">M</div>
                         <div class="min-w-0">
-                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Logged In Via PIN</p>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Signed In</p>
                             <p id="dash-user-name" class="text-xs font-extrabold text-slate-900 truncate">Muhammed VP</p>
                             <p id="dash-user-role" class="text-[10px] font-semibold text-bagh-700">Roommate</p>
                         </div>
                     </div>
-                    <button onclick="openPinLoginModal()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-700 shrink-0">
-                        Switch
-                    </button>
+                    <button onclick="openSwitchMember()" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-700 shrink-0">Switch</button>
                 </div>
 
-                <!-- Dashboard Navigation Menu (Add Expense First) -->
                 <div>
-                    <p class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Dashboard Menu</p>
+                    <p class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Dashboard</p>
                     <nav class="space-y-1">
                         <button onclick="switchView('add-expense')" id="nav-add-expense" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition bg-bagh-600 text-white shadow-xs">
                             <span class="flex items-center gap-2.5"><i class="fa-solid fa-circle-plus w-4 text-center"></i> Add Expense</span>
@@ -321,7 +174,7 @@
                         </button>
                         <button onclick="switchView('admin')" id="nav-admin" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100">
                             <span class="flex items-center gap-2.5"><i class="fa-solid fa-shield-halved w-4 text-center"></i> Masroor Admin</span>
-                            <span id="nav-admin-badge" class="text-[10px] font-bold text-slate-400">Rates & Exempt</span>
+                            <span id="nav-admin-badge" class="text-[10px] font-bold text-slate-400">Masroor</span>
                         </button>
                         <button onclick="switchView('settlement')" id="nav-settlement" class="dash-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition text-slate-600 hover:bg-slate-100">
                             <span class="flex items-center gap-2.5"><i class="fa-solid fa-scale-balanced w-4 text-center"></i> Month-End Split</span>
@@ -330,40 +183,32 @@
                     </nav>
                 </div>
 
-                <!-- 8 Roommates Quick Roster -->
                 <div>
                     <p class="px-3 mb-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Chaar Bagh Members (8)</p>
-                    <div id="sidebar-members-list" class="space-y-1 text-xs">
-                        <!-- Populated dynamically -->
-                    </div>
+                    <div id="sidebar-members-list" class="space-y-1 text-xs"></div>
                 </div>
             </div>
 
             <div class="pt-4 border-t border-slate-100 text-[11px] text-slate-400">
-                Admin: <strong class="text-slate-700">Masroor</strong> • All amounts in <strong>EGP</strong>
+                Admin: <strong class="text-slate-700">Masroor</strong> • Currency: <strong>EGP</strong>
             </div>
         </aside>
 
-        <!-- RIGHT WORKSPACE AREA -->
+        <!-- Right Workspace -->
         <main class="flex-grow p-4 sm:p-6 lg:p-8 space-y-6 min-w-0">
 
-            <!-- =============================================================== -->
-            <!-- VIEW 1: ADD EXPENSE (FIRST IN DASHBOARD, POCKET MONEY DEFAULT)  -->
-            <!-- =============================================================== -->
+            <!-- VIEW 1: ADD EXPENSE -->
             <section id="view-add-expense" class="view-section space-y-6 animate-fade-in">
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs max-w-4xl">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
                         <div>
                             <h2 class="text-xl font-extrabold text-slate-900">Add Expense & Section Contribution</h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Pocket money is selected by default • Wi-Fi & Gas support multiple entries per month • Goes to Verification Queue</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Pocket Money is default • Wi-Fi & Gas support multiple entries & per-entry exemptions</p>
                         </div>
-                        <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
-                            Default: Out-of-Pocket Money
-                        </span>
+                        <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Pocket Money Default</span>
                     </div>
 
                     <form onsubmit="handleAddExpenseSubmit(event)" class="space-y-5">
-                        <!-- 4 Main Sections -->
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">1. Choose Section *</label>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -375,57 +220,106 @@
                                 <button type="button" onclick="selectSection('Wi-Fi')" id="sec-btn-Wi-Fi" class="sec-choice-btn p-3.5 rounded-xl border border-slate-200 hover:border-cyan-400 text-left transition">
                                     <i class="fa-solid fa-wifi text-cyan-600 text-base mb-1 block"></i>
                                     <span class="text-xs font-extrabold text-slate-900 block">Wi-Fi</span>
-                                    <span id="hint-fixed-wifi" class="text-[10px] text-cyan-700 font-semibold">1x, 2x, 3x+/mo</span>
+                                    <span class="text-[10px] text-cyan-700 font-semibold">1x, 2x, 3x+/mo</span>
                                 </button>
                                 <button type="button" onclick="selectSection('Gas')" id="sec-btn-Gas" class="sec-choice-btn p-3.5 rounded-xl border border-slate-200 hover:border-orange-400 text-left transition">
                                     <i class="fa-solid fa-fire-flame-simple text-orange-500 text-base mb-1 block"></i>
                                     <span class="text-xs font-extrabold text-slate-900 block">Gas</span>
-                                    <span id="hint-fixed-gas" class="text-[10px] text-orange-700 font-semibold">1x, 2x, 3x+/mo</span>
+                                    <span class="text-[10px] text-orange-700 font-semibold">1x, 2x, 3x+/mo</span>
                                 </button>
                                 <button type="button" onclick="selectSection('Room Rent')" id="sec-btn-Room Rent" class="sec-choice-btn p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 text-left transition">
                                     <i class="fa-solid fa-building text-indigo-600 text-base mb-1 block"></i>
                                     <span class="text-xs font-extrabold text-slate-900 block">Room Rent</span>
-                                    <span id="hint-fixed-rent" class="text-[10px] text-indigo-700 font-semibold">Monthly fixed</span>
+                                    <span class="text-[10px] text-indigo-700 font-semibold">Monthly fixed</span>
                                 </button>
                             </div>
                             <input type="hidden" id="exp-section" value="Baithul Maal">
                         </div>
 
-                        <!-- Admin Fixed Reference Banner (Shown for Wi-Fi, Gas, Room Rent if set) -->
-                        <div id="fixed-rate-banner" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span id="fixed-rate-text" class="font-semibold text-slate-700">Admin fixed amount: —</span>
-                            <button type="button" onclick="applyFixedRateToAmount()" id="apply-fixed-rate-btn" class="px-3 py-1 rounded-lg bg-slate-800 text-white font-bold text-[11px] hover:bg-slate-900">
-                                Use Admin Fixed Amount
-                            </button>
+                        <!-- Optional Baithul Maal Grocery Item Tag for Analytics -->
+                        <div id="baithul-grocery-box" class="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-900 mb-1">Baithul Maal Type</label>
+                                <select id="exp-baithul-type" onchange="toggleBaithulGrocerySelect()" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs font-bold outline-none">
+                                    <option value="Groceries">🥦 Groceries</option>
+                                    <option value="Aish">🫓 Aish (Bread)</option>
+                                    <option value="Cleaning">🧼 Cleaning Supplies</option>
+                                </select>
+                            </div>
+                            <div id="exp-grocery-item-wrap">
+                                <label class="block text-[11px] font-bold uppercase tracking-wider text-emerald-900 mb-1">Grocery Item (Most Bought Tracker)</label>
+                                <select id="exp-grocery-item" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs font-bold outline-none">
+                                    <option value="Tomato">🍅 Tomato</option>
+                                    <option value="Onion">🧅 Onion</option>
+                                    <option value="Potato">🥔 Potato</option>
+                                    <option value="Garlic">🧄 Garlic</option>
+                                    <option value="Ginger">🫚 Ginger</option>
+                                    <option value="Sugar">🧂 Sugar</option>
+                                    <option value="Salt">🤍 Salt</option>
+                                    <option value="Milk">🥛 Milk</option>
+                                    <option value="Egg">🥚 Egg</option>
+                                    <option value="Others">📦 Others</option>
+                                </select>
+                            </div>
                         </div>
 
-                        <!-- Payment Source (Out-of-Pocket Default) & Contributor -->
+                        <!-- Optional Wi-Fi Daily GB Usage Fields -->
+                        <div id="wifi-usage-box" class="hidden p-3.5 rounded-xl bg-cyan-50/60 border border-cyan-200 space-y-2.5">
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-cyan-900">Wi-Fi Pack & Daily Usage (Optional)</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-cyan-800 mb-1">Data Pack (GB)</label>
+                                    <input type="number" id="exp-wifi-gb" min="1" step="1" placeholder="e.g., 400" class="w-full px-3 py-2 rounded-xl border border-cyan-200 bg-white text-xs font-bold">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-cyan-800 mb-1">Recharge Date</label>
+                                    <input type="date" id="exp-wifi-start" class="w-full px-3 py-2 rounded-xl border border-cyan-200 bg-white text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-cyan-800 mb-1">Exhausted / End Date</label>
+                                    <input type="date" id="exp-wifi-end" class="w-full px-3 py-2 rounded-xl border border-cyan-200 bg-white text-xs">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="fixed-rate-banner" class="hidden p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span id="fixed-rate-text" class="font-semibold text-slate-700">Admin fixed amount: —</span>
+                            <button type="button" onclick="applyFixedRateToAmount()" class="px-3 py-1 rounded-lg bg-slate-800 text-white font-bold text-[11px] hover:bg-slate-900">Use Admin Fixed Amount</button>
+                        </div>
+
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
                                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">2. Payment Source *</label>
-                                <select id="exp-source" onchange="toggleSourceMember()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold outline-none focus:ring-2 focus:ring-bagh-500">
+                                <select id="exp-source" onchange="toggleExpenseSourceUI()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold outline-none focus:ring-2 focus:ring-bagh-500">
                                     <option value="Out-of-Pocket" selected>👛 Pocket Money (Default)</option>
                                     <option value="Reserve Money">🏦 Reserve Money (Early Pool)</option>
+                                    <option value="Donation Fund">🎁 Donation Fund (Held by Masroor)</option>
                                 </select>
                             </div>
-
                             <div id="exp-contributor-wrap">
-                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">3. Who Paid / Contributed? *</label>
-                                <select id="exp-contributor" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-bagh-500">
-                                    <!-- Populated dynamically -->
-                                </select>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">3. Contributor *</label>
+                                <select id="exp-contributor" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-bagh-500"></select>
                             </div>
-
                             <div>
                                 <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">4. Date *</label>
                                 <input type="date" id="exp-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-bagh-500">
                             </div>
                         </div>
 
-                        <!-- Amount & Description -->
+                        <!-- Per-Entry Exemption Selector for Wi-Fi & Gas -->
+                        <div id="per-entry-exemption-box" class="hidden p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span id="per-entry-exemption-title" class="text-xs font-extrabold text-amber-950">Exempt Members From This Specific Recharge/Refill</span>
+                                <span class="text-[10px] font-bold text-amber-700">Non-exempt split this entry</span>
+                            </div>
+                            <div id="per-entry-exemption-checks" class="flex flex-wrap gap-2">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">5. Amount Contributed / Expense (EGP) *</label>
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">5. Amount (EGP) *</label>
                                 <div class="relative">
                                     <input type="number" id="exp-amount" step="0.01" min="0.01" required placeholder="0.00"
                                         class="w-full pl-3.5 pr-12 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-bagh-500 outline-none text-sm font-extrabold">
@@ -433,8 +327,8 @@
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">6. Details / Note</label>
-                                <input type="text" id="exp-note" placeholder="e.g., 2nd gas cylinder of month, or groceries"
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">6. Note / Details</label>
+                                <input type="text" id="exp-note" placeholder="e.g., 2nd gas cylinder or groceries"
                                     class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-bagh-500 outline-none text-sm">
                             </div>
                         </div>
@@ -447,94 +341,158 @@
                 </div>
             </section>
 
-            <!-- =============================================================== -->
-            <!-- VIEW 2: HOME PREFACE (CURRENT STATUS ACROSS 4 SECTIONS)         -->
-            <!-- =============================================================== -->
+            <!-- VIEW 2: HOME PREFACE -->
             <section id="view-home" class="view-section hidden space-y-6 animate-fade-in">
-                <div class="bg-gradient-to-r from-bagh-900 via-bagh-800 to-teal-800 text-white rounded-2xl p-6 shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-bagh-100 text-[11px] font-bold uppercase tracking-wider">Home Preface</span>
-                            <h2 class="text-2xl font-extrabold mt-1">Chaar Bagh Four-Section Status</h2>
-                            <p id="home-cycle-subtitle" class="text-xs text-bagh-100 mt-1">Month: — • Pocket money is primary; Reserve Money rolls over monthly</p>
+                <div class="bg-gradient-to-r from-bagh-900 via-bagh-800 to-teal-800 text-white rounded-2xl p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-bagh-100 text-[11px] font-bold uppercase tracking-wider">Home Preface</span>
+                        <h2 class="text-2xl font-extrabold mt-1">Chaar Bagh Four-Section Status & Analytics</h2>
+                        <p id="home-cycle-subtitle" class="text-xs text-bagh-100 mt-1">Month: —</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="bg-white/10 rounded-2xl px-4 py-3 border border-white/15 text-right">
+                            <span class="text-[10px] uppercase tracking-wider text-amber-200 block font-bold">Donation Fund (Masroor)</span>
+                            <span id="home-donation-remaining" class="text-lg font-extrabold text-amber-200">0.00 EGP</span>
                         </div>
-                        <div class="bg-white/10 backdrop-blur-xs rounded-2xl px-4 py-3 border border-white/15 text-right">
-                            <span class="text-[10px] uppercase tracking-wider text-bagh-200 block font-bold">Total Verified (4 Sections)</span>
+                        <div class="bg-white/10 rounded-2xl px-4 py-3 border border-white/15 text-right">
+                            <span class="text-[10px] uppercase tracking-wider text-bagh-200 block font-bold">Net Room Spend</span>
                             <span id="home-grand-total" class="text-xl font-extrabold">0.00 EGP</span>
                         </div>
                     </div>
                 </div>
+                <div id="home-four-sections-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
-                <!-- 4 Sections Grid: Baithul Maal, Wi-Fi, Gas, Room Rent -->
-                <div id="home-four-sections-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Populated dynamically -->
+                <!-- Version 1 Analytics Highlights in Home Preface -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg">Highest Section</span>
+                        <h3 id="home-stat-highest-sec" class="text-xl font-extrabold text-slate-900 mt-2">—</h3>
+                        <p id="home-stat-highest-sec-sub" class="text-xs text-slate-500 mt-0.5">0.00 EGP</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Lowest Section</span>
+                        <h3 id="home-stat-lowest-sec" class="text-xl font-extrabold text-slate-900 mt-2">—</h3>
+                        <p id="home-stat-lowest-sec-sub" class="text-xs text-slate-500 mt-0.5">0.00 EGP</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">Most Bought Grocery</span>
+                        <h3 id="home-stat-top-grocery" class="text-xl font-extrabold text-slate-900 mt-2">—</h3>
+                        <p id="home-stat-top-grocery-sub" class="text-xs text-slate-500 mt-0.5">No grocery items tagged yet</p>
+                    </div>
+                </div>
+
+                <!-- 4-Section Breakdown & Grocery Breakdown + Daily Wi-Fi Usage -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                        <h3 class="text-base font-extrabold text-slate-900">4-Section Share & Per-Member Split</h3>
+                        <div id="home-section-bars" class="space-y-3"></div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                        <h3 class="text-base font-extrabold text-slate-900">Grocery Item Breakdown (Baithul Maal)</h3>
+                        <div id="home-grocery-bars" class="space-y-2.5"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900">Wi-Fi Daily GB Usage Per Member</h3>
+                            <p class="text-xs text-slate-500">Calculated from Wi-Fi entries with GB quota and recharge/end dates</p>
+                        </div>
+                        <span id="home-wifi-daily-badge" class="px-3 py-1 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200 text-xs font-extrabold">0.00 GB / member / day</span>
+                    </div>
+                    <div id="home-wifi-usage-list" class="space-y-2 text-xs"></div>
                 </div>
             </section>
 
-            <!-- =============================================================== -->
-            <!-- VIEW 3: PERSONAL PROFILES (PIN, AVATAR, PREFACE, SELF-SPLIT, DEBT) -->
-            <!-- =============================================================== -->
+            <!-- VIEW 2: HOME PREFACE -->
+            <section id="view-home" class="view-section hidden space-y-6 animate-fade-in">
+                <div class="bg-gradient-to-r from-bagh-900 via-bagh-800 to-teal-800 text-white rounded-2xl p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-bagh-100 text-[11px] font-bold uppercase tracking-wider">Home Preface</span>
+                        <h2 class="text-2xl font-extrabold mt-1">Chaar Bagh Four-Section Status</h2>
+                        <p id="home-cycle-subtitle" class="text-xs text-bagh-100 mt-1">Month: —</p>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl px-4 py-3 border border-white/15 text-right">
+                        <span class="text-[10px] uppercase tracking-wider text-bagh-200 block font-bold">Total Verified</span>
+                        <span id="home-grand-total" class="text-xl font-extrabold">0.00 EGP</span>
+                    </div>
+                </div>
+                <div id="home-four-sections-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- VIEW 3: PERSONAL PROFILES -->
             <section id="view-profile" class="view-section hidden space-y-6 animate-fade-in">
-                <!-- Member Selector Tabs -->
-                <div id="profile-member-tabs" class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2">
-                    <!-- Populated dynamically -->
-                </div>
-
-                <!-- Selected Profile Content -->
-                <div id="personal-profile-container" class="space-y-6">
-                    <!-- Populated dynamically -->
-                </div>
+                <div id="profile-member-tabs" class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2"></div>
+                <div id="personal-profile-container" class="space-y-6"></div>
             </section>
 
-            <!-- =============================================================== -->
-            <!-- VIEW 4: RESERVE MONEY (EARLY DEPOSITS + MONTH-END ROLLOVER)     -->
-            <!-- =============================================================== -->
+            <!-- VIEW 4: RESERVE MONEY -->
             <section id="view-reserve" class="view-section hidden space-y-6 animate-fade-in">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <!-- Add Reserve Money Form -->
-                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs h-fit">
-                        <h3 class="text-lg font-bold text-slate-900 mb-1">Add Reserve Money</h3>
-                        <p class="text-xs text-slate-500 mb-4">Deposit early; included in calculations and any leftover balance rolls forward to next month.</p>
+                    <div class="lg:col-span-5 space-y-6 h-fit">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+                            <h3 class="text-lg font-bold text-slate-900 mb-1">Add Reserve Money</h3>
+                            <p class="text-xs text-slate-500 mb-4">Unused reserve rolls over to next month.</p>
+                            <form onsubmit="handleAddReserveSubmit(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Member *</label>
+                                    <select id="res-member" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold"></select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Amount (EGP) *</label>
+                                        <input type="number" id="res-amount" step="0.01" min="0.01" required placeholder="500" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Date *</label>
+                                        <input type="date" id="res-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Note</label>
+                                    <input type="text" id="res-note" placeholder="Early reserve deposit" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                                </div>
+                                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">Submit Reserve Money</button>
+                            </form>
+                        </div>
 
-                        <form onsubmit="handleAddReserveSubmit(event)" class="space-y-4">
-                            <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Member *</label>
-                                <select id="res-member" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500">
-                                    <!-- Populated dynamically -->
-                                </select>
+                        <!-- External Donation to Room Fund (Held by Masroor) -->
+                        <div class="bg-white rounded-2xl border border-amber-200 p-6 shadow-xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <h3 class="text-base font-extrabold text-slate-900">Donate to Room Fund</h3>
+                                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-bold">Held by Masroor</span>
                             </div>
-                            <div class="grid grid-cols-2 gap-3">
+                            <p class="text-xs text-slate-500 mb-4">External donation goes to Masroor's common room pool and lowers shared room costs without adding to any member's personal contribution.</p>
+                            <form onsubmit="handleAddDonationSubmit(event)" class="space-y-3">
                                 <div>
-                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Amount (EGP) *</label>
-                                    <input type="number" id="res-amount" step="0.01" min="0.01" required placeholder="500"
-                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Donor / Source Name *</label>
+                                    <input type="text" id="don-source" required placeholder="e.g., External well-wisher or guest gift" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Amount (EGP) *</label>
+                                        <input type="number" id="don-amount" step="0.01" min="0.01" required placeholder="300" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Date *</label>
+                                        <input type="date" id="don-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                                    </div>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Date *</label>
-                                    <input type="date" id="res-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Note</label>
+                                    <input type="text" id="don-note" placeholder="Common room fund donation" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
                                 </div>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Note</label>
-                                <input type="text" id="res-note" placeholder="Early reserve deposit" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-indigo-500">
-                            </div>
-                            <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
-                                Submit Reserve Money
-                            </button>
-                        </form>
+                                <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-sm transition">
+                                    Submit Donation to Room Fund
+                                </button>
+                            </form>
+                        </div>
                     </div>
 
-                    <!-- Reserve Summary & Rollover Table -->
-                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h3 class="text-lg font-bold text-slate-900">Reserve Money & Rollover Ledger</h3>
-                                <p class="text-xs text-slate-500">Shows current reserve deposits, pending reserve items, and rolled-over balance</p>
-                            </div>
-                        </div>
-                        <div id="reserve-summary-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <!-- Populated dynamically -->
-                        </div>
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+                        <h3 class="text-lg font-bold text-slate-900">Reserve Money, Room Donations & Rollover Ledger</h3>
+                        <div id="reserve-summary-cards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
                         <div class="overflow-x-auto rounded-xl border border-slate-200">
                             <table class="w-full text-left border-collapse text-xs">
                                 <thead>
@@ -546,50 +504,54 @@
                                         <th class="py-2.5 px-3 text-center">Status</th>
                                     </tr>
                                 </thead>
-                                <tbody id="reserve-table-body" class="divide-y divide-slate-200">
-                                    <!-- Populated dynamically -->
-                                </tbody>
+                                <tbody id="reserve-table-body" class="divide-y divide-slate-200"></tbody>
                             </table>
+                        </div>
+
+                        <div class="pt-2 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-amber-800">External Donations Held by Masroor</h4>
+                                <span id="donation-balance-pill" class="text-xs font-extrabold text-amber-800">Balance: 0.00 EGP</span>
+                            </div>
+                            <div class="overflow-x-auto rounded-xl border border-amber-200">
+                                <table class="w-full text-left border-collapse text-xs">
+                                    <thead>
+                                        <tr class="bg-amber-50/70 border-b border-amber-200 text-[10px] font-bold uppercase tracking-wider text-amber-900">
+                                            <th class="py-2.5 px-3">Date</th>
+                                            <th class="py-2.5 px-3">Donor / Source</th>
+                                            <th class="py-2.5 px-3">Note</th>
+                                            <th class="py-2.5 px-3 text-right">Amount</th>
+                                            <th class="py-2.5 px-3 text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="donations-table-body" class="divide-y divide-amber-100"></tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- =============================================================== -->
-            <!-- VIEW 5: VERIFICATION QUEUE (VISIBLE TO EVERYONE)                -->
-            <!-- =============================================================== -->
+            <!-- VIEW 5: VERIFICATION QUEUE -->
             <section id="view-queue" class="view-section hidden space-y-6 animate-fade-in">
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                         <div>
                             <h2 class="text-lg font-extrabold text-slate-900">Verification Queue List</h2>
-                            <p class="text-xs text-slate-500">Visible to all 8 roommates • Only <strong>Masroor (Admin)</strong> can verify or reject pending entries</p>
+                            <p class="text-xs text-slate-500">Visible to all roommates • Masroor verifies or rejects entries</p>
                         </div>
-                        <button onclick="switchView('admin')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
-                            Open Masroor Admin Controls →
-                        </button>
+                        <button onclick="switchView('admin')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">Masroor Admin →</button>
                     </div>
-                    <div id="public-queue-list" class="space-y-3">
-                        <!-- Populated dynamically -->
-                    </div>
+                    <div id="public-queue-list" class="space-y-3"></div>
                 </div>
             </section>
 
-            <!-- =============================================================== -->
-            <!-- VIEW 6: MASROOR ADMIN POWERS (FIX AMOUNTS, VERIFY, EXEMPTIONS)   -->
-            <!-- =============================================================== -->
+            <!-- VIEW 6: MASROOR ADMIN -->
             <section id="view-admin" class="view-section hidden space-y-6 animate-fade-in">
-                <div id="admin-access-card" class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
-                    <!-- Populated dynamically -->
-                </div>
-
-                <div id="admin-controls-workspace" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- Fix Monthly Amounts for Wi-Fi, Gas, Room Rent -->
+                <div id="admin-access-card" class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs"></div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900">Fix Monthly Amounts (Wi-Fi, Gas, Room Rent)</h3>
-                            <p class="text-xs text-slate-500">Set or update monthly reference amounts when rates fluctuate. Wi-Fi & Gas can still have multiple entries per month.</p>
-                        </div>
+                        <h3 class="text-base font-bold text-slate-900">Fix Monthly Amounts</h3>
                         <form onsubmit="saveFixedMonthlyRates(event)" class="space-y-3">
                             <div>
                                 <label class="block text-xs font-bold text-slate-600 mb-1">Wi-Fi Monthly Reference (EGP)</label>
@@ -600,42 +562,29 @@
                                 <input type="number" id="admin-rate-gas" step="0.01" min="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-600 mb-1">Room Rent Monthly Fixed Amount (EGP)</label>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Room Rent Fixed Amount (EGP)</label>
                                 <input type="number" id="admin-rate-rent" step="0.01" min="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold">
                             </div>
-                            <button type="submit" class="w-full py-2.5 rounded-xl bg-bagh-600 hover:bg-bagh-700 text-white text-xs font-bold shadow-sm transition">
-                                Save Fixed Amounts for This Month
-                            </button>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-bagh-600 hover:bg-bagh-700 text-white text-xs font-bold shadow-sm transition">Save Monthly Amounts</button>
                         </form>
                     </div>
-
-                    <!-- Member Section Exemptions (Leave / Absence) -->
                     <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900">Member Exemptions (Leave / Absence)</h3>
-                            <p class="text-xs text-slate-500">Exempt a member from Room Rent, Wi-Fi, Gas, or Baithul Maal when away.</p>
-                        </div>
-                        <div id="admin-exemptions-matrix" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
-                            <!-- Populated dynamically -->
+                        <h3 class="text-base font-bold text-slate-900">Member Section & Per-Entry Exemptions</h3>
+                        <p class="text-xs text-slate-500">Exempt a member for a whole section this month, or exempt specific members from individual Wi-Fi recharges and Gas refills below.</p>
+                        <div id="admin-exemptions-matrix" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
+                        <div class="pt-3 border-t border-slate-100 space-y-2">
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider text-cyan-800">Individual Wi-Fi & Gas Entry Exemptions</h4>
+                            <div id="admin-entry-exemptions-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-1"></div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- =============================================================== -->
-            <!-- VIEW 7: MONTH-END CALCULATION & SETTLEMENT (INCLUDING RESERVE)  -->
-            <!-- =============================================================== -->
+            <!-- VIEW 7: MONTH-END SETTLEMENT -->
             <section id="view-settlement" class="view-section hidden space-y-6 animate-fade-in">
                 <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
-                    <div>
-                        <h2 class="text-lg font-extrabold text-slate-900">Month-End Section & Settlement Calculation</h2>
-                        <p class="text-xs text-slate-500">Calculates verified expenses across all 4 sections (respecting admin exemptions), includes Reserve Money (with month-end rollover), and computes who owes whom.</p>
-                    </div>
-
-                    <div id="settlement-transfers-box" class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <!-- Populated dynamically -->
-                    </div>
-
+                    <h2 class="text-lg font-extrabold text-slate-900">Month-End Section & Settlement Calculation</h2>
+                    <div id="settlement-transfers-box" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
                     <div class="overflow-x-auto rounded-xl border border-slate-200">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead>
@@ -648,9 +597,7 @@
                                     <th class="py-3 px-4 text-right">Rollover Next Mo</th>
                                 </tr>
                             </thead>
-                            <tbody id="settlement-matrix-body" class="divide-y divide-slate-200">
-                                <!-- Populated dynamically -->
-                            </tbody>
+                            <tbody id="settlement-matrix-body" class="divide-y divide-slate-200"></tbody>
                         </table>
                     </div>
                 </div>
@@ -659,15 +606,11 @@
         </main>
     </div>
 
-    <!-- Application Module (Firebase Sync + Chaar Bagh v2 Logic) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // =====================================================================
-        // 1. CONSTANTS & EXACT 8 MEMBERS (VERSION 2)
-        // =====================================================================
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'chaar-bagh-v2';
 
         const EXTERNAL_FIREBASE_CONFIG = {
@@ -684,32 +627,25 @@
             : EXTERNAL_FIREBASE_CONFIG;
 
         const MEMBERS = [
-            { id: 'hafiz_faiz',    name: 'Hafiz Faiz',    role: 'Member', color: 'bg-emerald-600' },
-            { id: 'muhammed_rafi', name: 'Muhammed Rafi', role: 'Member', color: 'bg-teal-600' },
-            { id: 'masroor',       name: 'Masroor',       role: 'Admin',  color: 'bg-indigo-600' },
-            { id: 'muhammed_vp',   name: 'Muhammed VP',   role: 'Member', color: 'bg-slate-800' },
-            { id: 'nabeel',        name: 'Nabeel',        role: 'Member', color: 'bg-cyan-600' },
-            { id: 'mansoor',       name: 'Mansoor',       role: 'Member', color: 'bg-rose-600' },
-            { id: 'mufeed',        name: 'Mufeed',        role: 'Member', color: 'bg-violet-600' },
-            { id: 'shamil',        name: 'Shamil',        role: 'Member', color: 'bg-amber-600' }
+            { id: 'hafiz_faiz',   name: 'Hafiz Faiz',   role: 'Member', color: 'bg-emerald-600' },
+            { id: 'muhammed_rafi',name: 'Muhammed Rafi',role: 'Member', color: 'bg-teal-600' },
+            { id: 'masroor',      name: 'Masroor',      role: 'Admin',  color: 'bg-indigo-600' },
+            { id: 'muhammed_vp',  name: 'Muhammed VP',  role: 'Member', color: 'bg-slate-800' },
+            { id: 'nabeel',       name: 'Nabeel',       role: 'Member', color: 'bg-cyan-600' },
+            { id: 'mansoor',      name: 'Mansoor',      role: 'Member', color: 'bg-rose-600' },
+            { id: 'mufeed',       name: 'Mufeed',       role: 'Member', color: 'bg-violet-600' },
+            { id: 'shamil',       name: 'Shamil',       role: 'Member', color: 'bg-amber-600' }
         ];
 
         const SECTIONS = ['Baithul Maal', 'Wi-Fi', 'Gas', 'Room Rent'];
-
         const SECTION_META = {
-            'Baithul Maal': { icon: 'fa-basket-shopping',   badge: 'bg-emerald-100 text-emerald-800', desc: 'Variable room purchases & groceries' },
-            'Wi-Fi':          { icon: 'fa-wifi',              badge: 'bg-cyan-100 text-cyan-800',       desc: 'Can occur 1x, 2x, 3x or more per month' },
-            'Gas':            { icon: 'fa-fire-flame-simple', badge: 'bg-orange-100 text-orange-800',   desc: 'Can occur 1x, 2x, 3x or more per month' },
-            'Room Rent':      { icon: 'fa-building',          badge: 'bg-indigo-100 text-indigo-800',   desc: 'Monthly fixed room rent' }
+            'Baithul Maal': { icon: 'fa-basket-shopping', badge: 'bg-emerald-100 text-emerald-800', desc: 'Variable room purchases & groceries' },
+            'Wi-Fi':          { icon: 'fa-wifi',            badge: 'bg-cyan-100 text-cyan-800',       desc: 'Can occur 1x, 2x, 3x or more per month' },
+            'Gas':            { icon: 'fa-fire-flame-simple', badge: 'bg-orange-100 text-orange-800', desc: 'Can occur 1x, 2x, 3x or more per month' },
+            'Room Rent':      { icon: 'fa-building',        badge: 'bg-indigo-100 text-indigo-800',   desc: 'Monthly fixed room rent' }
         };
 
-        // =====================================================================
-        // 2. APPLICATION STATE & FIREBASE SYNCHRONIZATION
-        // =====================================================================
-        let app = null;
-        let auth = null;
-        let db = null;
-        let currentUser = null;
+        let app = null, auth = null, db = null, currentUser = null;
 
         function getCurrentMonthKey() {
             const d = new Date();
@@ -718,91 +654,54 @@
 
         function formatMonthLabel(monthKey) {
             const [y, m] = monthKey.split('-').map(Number);
-            const dt = new Date(y, m - 1, 1);
-            return dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
         }
 
         const state = {
-            activeView: 'add-expense',
             isAuthenticated: false,
             currentUserId: null,
-            selectedProfileId: null,
+            selectedProfileId: 'muhammed_vp',
             selectedMonth: getCurrentMonthKey(),
             isAdminUnlocked: false,
             adminPin: '1234',
-            memberPins: {},     // { memberId: '1111' }
-            memberAvatars: {},  // { memberId: { label, bgClass } }
-            monthlyRates: {},   // { 'YYYY-MM': { wifi: 0, gas: 0, rent: 0 } }
-            exemptions: {},     // { 'YYYY-MM': { memberId: ['Room Rent', ...] } }
+            memberPins: {},
+            memberAvatars: {},
+            monthlyRates: {},
+            exemptions: {},
+            donations: [],
             expenses: [],
             reserves: [],
-            debts: [],
-            selfSplitContext: null
+            debts: []
         };
 
-        function initDefaultMemberMeta() {
-            MEMBERS.forEach(m => {
-                if (!state.memberPins[m.id]) state.memberPins[m.id] = '1111';
-                if (!state.memberAvatars[m.id]) {
-                    state.memberAvatars[m.id] = {
-                        label: m.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(),
-                        bgClass: m.color
-                    };
-                }
-            });
-        }
+        MEMBERS.forEach(m => {
+            state.memberPins[m.id] = '1111';
+            state.memberAvatars[m.id] = {
+                label: m.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(),
+                bgClass: m.color
+            };
+        });
 
         function setSyncBadge(mode, text) {
             const dot = document.getElementById('live-sync-dot');
             const label = document.getElementById('live-sync-text');
             if (!dot || !label) return;
             label.textContent = text;
-            label.title = text;
-            if (mode === 'live') {
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-            } else if (mode === 'error') {
-                dot.className = 'w-2 h-2 rounded-full bg-rose-500';
-            } else {
-                dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
-            }
-        }
-
-        function formatFirebaseSyncError(err) {
-            const code = err && err.code ? String(err.code) : '';
-            if (code.includes('admin-restricted-operation') || code.includes('operation-not-allowed')) {
-                return 'Enable Anonymous Auth';
-            }
-            if (code.includes('permission-denied')) {
-                return 'Firestore Rules Denied';
-            }
-            if (code.includes('not-found') || code.includes('failed-precondition')) {
-                return 'Create Firestore DB';
-            }
-            if (code.includes('network-request-failed')) {
-                return 'Network Blocked';
-            }
-            return code ? `Err: ${code.replace('auth/', '').replace('firestore/', '')}` : 'Sync Error';
+            dot.className = mode === 'live'
+                ? 'w-2 h-2 rounded-full bg-emerald-500'
+                : (mode === 'error' ? 'w-2 h-2 rounded-full bg-rose-500' : 'w-2 h-2 rounded-full bg-amber-500 animate-pulse');
         }
 
         async function initFirebase() {
-            initDefaultMemberMeta();
-            if (!firebaseConfig) {
-                setSyncBadge('error', 'Offline');
-                renderAll();
-                return;
-            }
-
             try {
                 app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
-
                 if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
                     await signInWithCustomToken(auth, __initial_auth_token);
                 } else {
                     await signInAnonymously(auth);
                 }
-
                 onAuthStateChanged(auth, (user) => {
                     if (!user) return;
                     currentUser = user;
@@ -810,18 +709,14 @@
                     attachListeners();
                 });
             } catch (err) {
-                console.error('Firebase init error:', err);
-                const msg = formatFirebaseSyncError(err);
-                setSyncBadge('error', msg);
-                showToast(`${msg}. Check Firebase Console (Anonymous Auth + Firestore).`, 'error');
+                console.error(err);
+                setSyncBadge('error', 'Sync Error');
             }
         }
 
         function attachListeners() {
             if (!currentUser || !db) return;
-
-            const configDoc = doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room');
-            onSnapshot(configDoc, (snap) => {
+            onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room'), (snap) => {
                 if (snap.exists()) {
                     const d = snap.data();
                     if (d.adminPin) state.adminPin = d.adminPin;
@@ -829,77 +724,93 @@
                     if (d.memberAvatars) state.memberAvatars = { ...state.memberAvatars, ...d.memberAvatars };
                     if (d.monthlyRates) state.monthlyRates = d.monthlyRates;
                     if (d.exemptions) state.exemptions = d.exemptions;
-                } else {
-                    setDoc(configDoc, {
-                        adminPin: state.adminPin,
-                        memberPins: state.memberPins,
-                        memberAvatars: state.memberAvatars,
-                        monthlyRates: {},
-                        exemptions: {}
-                    }, { merge: true }).catch(() => {});
                 }
                 renderAll();
-            }, (err) => setSyncBadge('error', formatFirebaseSyncError(err)));
+            }, () => setSyncBadge('error', 'Sync Error'));
 
             onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses'), (snap) => {
                 state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                setSyncBadge('live', 'Live Sync');
                 renderAll();
-            }, (err) => setSyncBadge('error', formatFirebaseSyncError(err)));
+            }, () => setSyncBadge('error', 'Sync Error'));
 
             onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_reserves'), (snap) => {
                 state.reserves = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderAll();
-            }, (err) => setSyncBadge('error', formatFirebaseSyncError(err)));
+            }, () => setSyncBadge('error', 'Sync Error'));
 
             onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_debts'), (snap) => {
                 state.debts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderAll();
-            }, (err) => setSyncBadge('error', formatFirebaseSyncError(err)));
+            }, () => setSyncBadge('error', 'Sync Error'));
+
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_donations'), (snap) => {
+                state.donations = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            }, () => setSyncBadge('error', 'Sync Error'));
         }
 
-        // =====================================================================
-        // 3. FINANCIAL & ROLLOVER CALCULATIONS
-        // =====================================================================
-        function getMonthKeyFromDate(dateStr) {
-            if (!dateStr || dateStr.length < 7) return getCurrentMonthKey();
-            return dateStr.slice(0, 7);
+        function getMember(id) { return MEMBERS.find(m => m.id === id) || MEMBERS[0]; }
+        function formatEGP(val) { return `${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EGP`; }
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
+        function getMonthKeyFromDate(d) { return (!d || d.length < 7) ? getCurrentMonthKey() : d.slice(0, 7); }
+        function isMemberExempt(mk, mid, sec) { return (state.exemptions?.[mk]?.[mid] || []).includes(sec); }
 
-        function getMember(id) {
-            return MEMBERS.find(m => m.id === id) || MEMBERS[0];
-        }
-
-        function getMemberAvatar(memberId) {
-            const m = getMember(memberId);
-            const custom = state.memberAvatars[memberId];
-            return {
-                label: (custom && custom.label) ? custom.label : m.name.charAt(0).toUpperCase(),
-                bgClass: (custom && custom.bgClass) ? custom.bgClass : m.color
-            };
-        }
-
-        function isMemberExempt(monthKey, memberId, section) {
-            const list = state.exemptions?.[monthKey]?.[memberId] || [];
-            return list.includes(section);
-        }
-
-        function computeMonthCalculations(monthKey) {
-            const monthExpenses = state.expenses.filter(e => getMonthKeyFromDate(e.date) === monthKey);
+        function computeMonthCalculations(mk) {
+            const monthExpenses = state.expenses.filter(e => getMonthKeyFromDate(e.date) === mk);
             const verifiedExpenses = monthExpenses.filter(e => e.status === 'verified');
             const pendingExpenses = monthExpenses.filter(e => e.status === 'pending');
 
-            const monthReserves = state.reserves.filter(r => getMonthKeyFromDate(r.date) === monthKey);
+            const monthReserves = state.reserves.filter(r => getMonthKeyFromDate(r.date) === mk);
             const verifiedReserves = monthReserves.filter(r => r.status === 'verified');
             const pendingReserves = monthReserves.filter(r => r.status === 'pending');
+
+            const monthDonations = state.donations.filter(d => getMonthKeyFromDate(d.date) === mk);
+            const verifiedDonations = monthDonations.filter(d => d.status === 'verified');
+            const pendingDonations = monthDonations.filter(d => d.status === 'pending');
+
+            const totalDonationVerified = verifiedDonations.reduce((a, b) => a + Number(b.amount), 0);
+            const totalDonationSpent = verifiedExpenses
+                .filter(e => e.paymentSource === 'Donation Fund')
+                .reduce((a, b) => a + Number(b.amount), 0);
+            const donationBalanceRemaining = Math.max(0, Math.round((totalDonationVerified - totalDonationSpent) * 100) / 100);
 
             const sectionTotals = { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 };
             const sectionEntryCounts = { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 };
 
+            const groceryTotals = {
+                Tomato: 0, Onion: 0, Potato: 0, Garlic: 0, Ginger: 0,
+                Sugar: 0, Salt: 0, Milk: 0, Egg: 0, Others: 0
+            };
+            const groceryCounts = { ...groceryTotals };
+
+            const wifiUsageLogs = [];
+
             verifiedExpenses.forEach(e => {
+                const amt = Number(e.amount);
                 if (sectionTotals[e.section] !== undefined) {
-                    sectionTotals[e.section] += Number(e.amount);
+                    sectionTotals[e.section] += amt;
                     sectionEntryCounts[e.section] += 1;
+                }
+                if (e.section === 'Baithul Maal' && e.baithulType === 'Groceries') {
+                    const gKey = Object.prototype.hasOwnProperty.call(groceryTotals, e.groceryItem) ? e.groceryItem : 'Others';
+                    groceryTotals[gKey] += amt;
+                    groceryCounts[gKey] += 1;
+                }
+                if (e.section === 'Wi-Fi' && Number(e.wifiGb) > 0 && e.wifiStart && e.wifiEnd) {
+                    const d1 = new Date(e.wifiStart + 'T00:00:00');
+                    const d2 = new Date(e.wifiEnd + 'T00:00:00');
+                    const days = Math.max(1, Math.round((d2 - d1) / 86400000));
+                    const gb = Number(e.wifiGb);
+                    const exemptIds = new Set(e.exemptMemberIds || []);
+                    const activeCount = Math.max(1, MEMBERS.filter(m => !isMemberExempt(mk, m.id, 'Wi-Fi') && !exemptIds.has(m.id)).length);
+                    wifiUsageLogs.push({
+                        gb, days,
+                        roomDailyGb: gb / days,
+                        memberDailyGb: (gb / days) / activeCount,
+                        note: e.note || `${gb} GB pack`
+                    });
                 }
             });
 
@@ -908,55 +819,44 @@
                 memberStats[m.id] = {
                     member: m,
                     sectionContributions: { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 },
-                    pocketPaid: 0,
-                    reserveDeposits: 0,
-                    reserveUsed: 0,
-                    obligationShare: 0,
-                    netBalance: 0,
-                    rolloverNextMonth: 0
+                    pocketPaid: 0, reserveDeposits: 0, reserveUsed: 0,
+                    obligationShare: 0, netBalance: 0, rolloverNextMonth: 0
                 };
             });
 
             verifiedExpenses.forEach(e => {
                 const amt = Number(e.amount);
-                const payerId = e.contributorId || e.submittedById;
-                if (memberStats[payerId] && memberStats[payerId].sectionContributions[e.section] !== undefined) {
-                    memberStats[payerId].sectionContributions[e.section] += amt;
-                }
-                if (e.paymentSource === 'Reserve Money') {
-                    if (memberStats[payerId]) memberStats[payerId].reserveUsed += amt;
-                } else {
-                    if (memberStats[payerId]) memberStats[payerId].pocketPaid += amt;
+                const pid = e.contributorId || e.submittedById;
+                // Donation Fund is an external gift held by Masroor and does not credit any member's personal contribution
+                if (e.paymentSource !== 'Donation Fund' && memberStats[pid]) {
+                    memberStats[pid].sectionContributions[e.section] += amt;
+                    if (e.paymentSource === 'Reserve Money') memberStats[pid].reserveUsed += amt;
+                    else memberStats[pid].pocketPaid += amt;
                 }
             });
 
             verifiedReserves.forEach(r => {
-                if (memberStats[r.memberId]) {
-                    memberStats[r.memberId].reserveDeposits += Number(r.amount);
-                }
+                if (memberStats[r.memberId]) memberStats[r.memberId].reserveDeposits += Number(r.amount);
             });
 
-            SECTIONS.forEach(sec => {
-                const secTotal = sectionTotals[sec];
-                const eligibleMembers = MEMBERS.filter(m => !isMemberExempt(monthKey, m.id, sec));
-                const divisor = eligibleMembers.length > 0 ? eligibleMembers.length : MEMBERS.length;
-                const perEligible = secTotal / divisor;
-                eligibleMembers.forEach(m => {
-                    memberStats[m.id].obligationShare += perEligible;
-                });
+            // Obligation share per entry: Donation Fund entries reduce shared room burden without inflating member contribution;
+            // Wi-Fi & Gas also honor per-entry exemptions set by Masroor.
+            verifiedExpenses.forEach(e => {
+                if (e.paymentSource === 'Donation Fund') return;
+                const amt = Number(e.amount);
+                const entryExempt = new Set(e.exemptMemberIds || []);
+                const eligible = MEMBERS.filter(m => !isMemberExempt(mk, m.id, e.section) && !entryExempt.has(m.id));
+                const per = amt / (eligible.length || MEMBERS.length);
+                eligible.forEach(m => { memberStats[m.id].obligationShare += per; });
             });
 
             Object.values(memberStats).forEach(ms => {
-                const totalCredit = ms.pocketPaid + ms.reserveDeposits;
-                ms.netBalance = Math.round((totalCredit - ms.obligationShare) * 100) / 100;
+                ms.netBalance = Math.round(((ms.pocketPaid + ms.reserveDeposits) - ms.obligationShare) * 100) / 100;
                 if (Math.abs(ms.netBalance) < 0.05) ms.netBalance = 0;
-
-                const unusedReserve = Math.max(0, ms.reserveDeposits - ms.reserveUsed);
-                ms.rolloverNextMonth = Math.round(unusedReserve * 100) / 100;
+                ms.rolloverNextMonth = Math.max(0, Math.round((ms.reserveDeposits - ms.reserveUsed) * 100) / 100);
             });
 
-            const debtors = [];
-            const creditors = [];
+            const debtors = [], creditors = [];
             Object.values(memberStats).forEach(ms => {
                 if (ms.netBalance < -0.05) debtors.push({ name: ms.member.name, amount: Math.abs(ms.netBalance) });
                 else if (ms.netBalance > 0.05) creditors.push({ name: ms.member.name, amount: ms.netBalance });
@@ -968,1052 +868,555 @@
             let i = 0, j = 0;
             while (i < debtors.length && j < creditors.length) {
                 const amt = Math.min(debtors[i].amount, creditors[j].amount);
-                if (amt >= 0.05) {
-                    transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(amt * 100) / 100 });
-                }
-                debtors[i].amount = Math.round((debtors[i].amount - amt) * 100) / 100;
-                creditors[j].amount = Math.round((creditors[j].amount - amt) * 100) / 100;
+                if (amt >= 0.05) transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(amt * 100) / 100 });
+                debtors[i].amount -= amt; creditors[j].amount -= amt;
                 if (debtors[i].amount < 0.05) i++;
                 if (creditors[j].amount < 0.05) j++;
             }
 
-            const totalVerified = Object.values(sectionTotals).reduce((a, b) => a + b, 0);
-            const totalReserveVerified = verifiedReserves.reduce((a, b) => a + Number(b.amount), 0);
-            const totalReserveRollover = Object.values(memberStats).reduce((a, b) => a + b.rolloverNextMonth, 0);
+            const grossVerified = Object.values(sectionTotals).reduce((a, b) => a + b, 0);
+            const totalVerified = Math.max(0, grossVerified - totalDonationVerified);
 
             return {
-                monthExpenses,
-                verifiedExpenses,
-                pendingExpenses,
-                monthReserves,
-                verifiedReserves,
-                pendingReserves,
-                sectionTotals,
-                sectionEntryCounts,
-                totalVerified,
-                totalReserveVerified,
-                totalReserveRollover,
-                memberStats,
-                transfers
+                monthExpenses, verifiedExpenses, pendingExpenses,
+                monthReserves, verifiedReserves, pendingReserves,
+                monthDonations, verifiedDonations, pendingDonations,
+                totalDonationVerified, totalDonationSpent, donationBalanceRemaining,
+                sectionTotals, sectionEntryCounts,
+                groceryTotals, groceryCounts, wifiUsageLogs,
+                grossVerified, totalVerified,
+                totalReserveVerified: verifiedReserves.reduce((a, b) => a + Number(b.amount), 0),
+                totalReserveRollover: Object.values(memberStats).reduce((a, b) => a + b.rolloverNextMonth, 0),
+                memberStats, transfers
             };
         }
 
-        // =====================================================================
-        // 4. RENDERING FUNCTIONS
-        // =====================================================================
-        function formatEGP(val) {
-            return `${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EGP`;
-        }
+        function renderPerEntryExemptionCheckboxes() {
+            const sec = document.getElementById('exp-section')?.value;
+            const box = document.getElementById('per-entry-exemption-box');
+            const title = document.getElementById('per-entry-exemption-title');
+            const wrap = document.getElementById('per-entry-exemption-checks');
+            if (!box || !wrap) return;
 
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const showForSection = state.isAdminUnlocked && (sec === 'Wi-Fi' || sec === 'Gas');
+            box.classList.toggle('hidden', !showForSection);
+            if (!showForSection) return;
+
+            const checkedIds = new Set(Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value));
+            title.textContent = `Exempt Members From This ${sec} Recharge / Refill (Masroor)`;
+            wrap.innerHTML = MEMBERS.map(m => `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[11px] font-bold text-amber-950 cursor-pointer">
+                    <input type="checkbox" value="${m.id}" ${checkedIds.has(m.id) ? 'checked' : ''}>
+                    <span>${escapeHtml(m.name)}</span>
+                </label>
+            `).join('');
         }
 
         function renderAll() {
-            populateSelectorsAndHeader();
-            const calc = computeMonthCalculations(state.selectedMonth);
-            const pendingTotal = calc.pendingExpenses.length + calc.pendingReserves.length;
-            document.getElementById('nav-pending-count').textContent = pendingTotal;
-            document.getElementById('nav-admin-badge').textContent = state.isAdminUnlocked ? 'Unlocked' : 'Masroor';
-
-            renderHomePreface(calc);
-            renderPersonalProfiles(calc);
-            renderReserveSection(calc);
-            renderVerificationQueue(calc);
-            renderAdminSection(calc);
-            renderSettlementSection(calc);
-            updateFixedRateHint();
-        }
-
-        function populateSelectorsAndHeader() {
-            const monthSet = new Set([getCurrentMonthKey()]);
-            const [cy, cm] = getCurrentMonthKey().split('-').map(Number);
-            for (let k = 1; k <= 3; k++) {
-                let m = cm - k, y = cy;
-                if (m <= 0) { m += 12; y -= 1; }
-                monthSet.add(`${y}-${String(m).padStart(2, '0')}`);
-            }
-            state.expenses.forEach(e => monthSet.add(getMonthKeyFromDate(e.date)));
-            state.reserves.forEach(r => monthSet.add(getMonthKeyFromDate(r.date)));
-
-            const sortedMonths = Array.from(monthSet).sort().reverse();
-            const monthSel = document.getElementById('cycle-selector');
-            monthSel.innerHTML = sortedMonths.map(mk => `<option value="${mk}">${formatMonthLabel(mk)}</option>`).join('');
-            monthSel.value = state.selectedMonth;
-
-            const opts = MEMBERS.map(m => `<option value="${m.id}">${m.name}${m.id === 'masroor' ? ' (Admin)' : ''}</option>`).join('');
-
-            const gateSel = document.getElementById('gate-member-select');
-            if (gateSel) {
-                const prevGateVal = gateSel.value;
-                gateSel.innerHTML = `<option value="" disabled ${!prevGateVal ? 'selected' : ''}>-- Select your name --</option>` + opts;
-                if (prevGateVal) gateSel.value = prevGateVal;
-            }
-
             const gateEl = document.getElementById('entry-login-screen');
+            const gateSel = document.getElementById('gate-member-select');
+            const opts = MEMBERS.map(m => `<option value="${m.id}">${m.name}${m.id === 'masroor' ? ' (Admin)' : ''}</option>`).join('');
+            if (gateSel) {
+                const prev = gateSel.value;
+                gateSel.innerHTML = `<option value="" disabled ${!prev ? 'selected' : ''}>-- Select your name --</option>` + opts;
+                if (prev) gateSel.value = prev;
+            }
             if (gateEl) {
                 gateEl.classList.toggle('hidden', state.isAuthenticated);
                 gateEl.classList.toggle('flex', !state.isAuthenticated);
             }
-
             if (!state.isAuthenticated || !state.currentUserId) return;
 
             const user = getMember(state.currentUserId);
-            const av = getMemberAvatar(user.id);
+            const av = state.memberAvatars[user.id] || { label: user.name[0], bgClass: user.color };
             document.getElementById('header-user-avatar').className = `w-6 h-6 rounded-full ${av.bgClass} text-white text-[10px] flex items-center justify-center font-extrabold`;
             document.getElementById('header-user-avatar').textContent = av.label;
             document.getElementById('header-user-name').textContent = user.name;
-
             document.getElementById('dash-user-avatar').className = `w-10 h-10 rounded-xl ${av.bgClass} text-white font-extrabold text-xs flex items-center justify-center shrink-0`;
             document.getElementById('dash-user-avatar').textContent = av.label;
             document.getElementById('dash-user-name').textContent = user.name;
             document.getElementById('dash-user-role').textContent = user.id === 'masroor' ? (state.isAdminUnlocked ? 'Admin (Unlocked)' : 'Admin (Locked)') : 'Roommate';
 
             const expContrib = document.getElementById('exp-contributor');
-            if (expContrib) {
-                expContrib.innerHTML = opts;
-                expContrib.value = state.currentUserId;
-            }
+            const prevContrib = expContrib.value;
+            expContrib.innerHTML = opts;
+            expContrib.value = prevContrib || state.currentUserId;
+
             const resMember = document.getElementById('res-member');
-            if (resMember) {
-                resMember.innerHTML = opts;
-                resMember.value = state.currentUserId;
-            }
-            const pinSel = document.getElementById('pin-login-member');
-            if (pinSel) {
-                pinSel.innerHTML = opts;
-                pinSel.value = state.currentUserId;
-            }
+            const prevRes = resMember.value;
+            resMember.innerHTML = opts;
+            resMember.value = prevRes || state.currentUserId;
+
+            renderPerEntryExemptionCheckboxes();
+
+            const monthSel = document.getElementById('cycle-selector');
+            const mSet = new Set([getCurrentMonthKey(), state.selectedMonth]);
+            monthSel.innerHTML = Array.from(mSet).sort().reverse().map(mk => `<option value="${mk}">${formatMonthLabel(mk)}</option>`).join('');
+            monthSel.value = state.selectedMonth;
 
             document.getElementById('sidebar-members-list').innerHTML = MEMBERS.map(m => {
-                const mav = getMemberAvatar(m.id);
-                const isMe = m.id === state.currentUserId;
-                return `
-                    <button onclick="state.selectedProfileId='${m.id}'; switchView('profile');" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition text-left ${isMe ? 'bg-bagh-50/70' : ''}">
-                        <span class="flex items-center gap-2 truncate">
-                            <span class="w-5 h-5 rounded-full ${mav.bgClass} text-white text-[9px] font-extrabold flex items-center justify-center shrink-0">${mav.label}</span>
-                            <span class="font-semibold text-slate-700 truncate">${escapeHtml(m.name)}</span>
-                        </span>
-                        ${m.id === 'masroor' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">Admin</span>' : ''}
-                    </button>
-                `;
+                const mav = state.memberAvatars[m.id] || { label: m.name[0], bgClass: m.color };
+                return `<button onclick="state.selectedProfileId='${m.id}'; switchView('profile');" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition text-left">
+                    <span class="flex items-center gap-2 truncate">
+                        <span class="w-5 h-5 rounded-full ${mav.bgClass} text-white text-[9px] font-extrabold flex items-center justify-center shrink-0">${mav.label}</span>
+                        <span class="font-semibold text-slate-700 truncate">${escapeHtml(m.name)}</span>
+                    </span>
+                    ${m.id === 'masroor' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">Admin</span>' : ''}
+                </button>`;
             }).join('');
-        }
 
-        function renderHomePreface(calc) {
-            document.getElementById('home-cycle-subtitle').textContent = `${formatMonthLabel(state.selectedMonth)} • Pocket money is primary; Reserve Money rolls over monthly`;
+            const calc = computeMonthCalculations(state.selectedMonth);
+            document.getElementById('nav-pending-count').textContent = calc.pendingExpenses.length + calc.pendingReserves.length + calc.pendingDonations.length;
+
+            // Home Preface + Version 1 Analytics
+            document.getElementById('home-cycle-subtitle').textContent = `${formatMonthLabel(state.selectedMonth)} • Pocket money primary • Reserve rolls over • Donations held by Masroor`;
+            document.getElementById('home-donation-remaining').textContent = formatEGP(calc.donationBalanceRemaining);
             document.getElementById('home-grand-total').textContent = formatEGP(calc.totalVerified);
-
-            const rates = state.monthlyRates[state.selectedMonth] || {};
-            const fixedMap = {
-                'Wi-Fi': rates.wifi ? `Admin Fixed: ${formatEGP(rates.wifi)}` : 'Multiple entries allowed / mo',
-                'Gas': rates.gas ? `Admin Fixed: ${formatEGP(rates.gas)}` : 'Multiple entries allowed / mo',
-                'Room Rent': rates.rent ? `Admin Fixed: ${formatEGP(rates.rent)}` : 'Monthly rent',
-                'Baithul Maal': 'Variable item purchases'
-            };
 
             document.getElementById('home-four-sections-grid').innerHTML = SECTIONS.map(sec => {
                 const meta = SECTION_META[sec];
-                const total = calc.sectionTotals[sec];
-                const count = calc.sectionEntryCounts[sec];
-                return `
-                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between gap-4">
-                        <div class="flex items-start justify-between gap-3">
-                            <div class="flex items-center gap-3">
-                                <div class="w-11 h-11 rounded-xl ${meta.badge} flex items-center justify-center text-lg">
-                                    <i class="fa-solid ${meta.icon}"></i>
-                                </div>
-                                <div>
-                                    <h3 class="text-base font-extrabold text-slate-900">${sec}</h3>
-                                    <p class="text-xs text-slate-500">${meta.desc}</p>
-                                </div>
-                            </div>
-                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">${count} entry${count === 1 ? '' : 'ies'}</span>
+                return `<div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between gap-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-11 h-11 rounded-xl ${meta.badge} flex items-center justify-center text-lg"><i class="fa-solid ${meta.icon}"></i></div>
+                            <div><h3 class="text-base font-extrabold text-slate-900">${sec}</h3><p class="text-xs text-slate-500">${meta.desc}</p></div>
                         </div>
-                        <div class="flex items-end justify-between pt-3 border-t border-slate-100">
-                            <div>
-                                <span class="text-[10px] font-bold uppercase text-slate-400 block">Verified Section Total</span>
-                                <span class="text-xl font-extrabold text-slate-900">${formatEGP(total)}</span>
-                            </div>
-                            <span class="text-xs font-semibold text-bagh-700">${fixedMap[sec]}</span>
-                        </div>
+                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">${calc.sectionEntryCounts[sec]} entries</span>
                     </div>
-                `;
+                    <div class="pt-3 border-t border-slate-100 flex items-end justify-between">
+                        <span class="text-[10px] font-bold uppercase text-slate-400">Verified Total</span>
+                        <span class="text-xl font-extrabold text-slate-900">${formatEGP(calc.sectionTotals[sec])}</span>
+                    </div>
+                </div>`;
             }).join('');
-        }
 
-        function renderPersonalProfiles(calc) {
-            if (!state.selectedProfileId) return;
-            const tabContainer = document.getElementById('profile-member-tabs');
-            tabContainer.innerHTML = MEMBERS.map(m => {
-                const av = getMemberAvatar(m.id);
+            const sortedSecs = Object.entries(calc.sectionTotals).sort((a, b) => b[1] - a[1]);
+            const highSec = sortedSecs[0];
+            const lowSec = sortedSecs[sortedSecs.length - 1];
+            document.getElementById('home-stat-highest-sec').textContent = highSec && highSec[1] > 0 ? highSec[0] : '—';
+            document.getElementById('home-stat-highest-sec-sub').textContent = highSec && highSec[1] > 0 ? `${formatEGP(highSec[1])} (${calc.grossVerified > 0 ? Math.round((highSec[1] / calc.grossVerified) * 100) : 0}%)` : 'No verified expenses yet';
+            document.getElementById('home-stat-lowest-sec').textContent = lowSec && calc.grossVerified > 0 ? lowSec[0] : '—';
+            document.getElementById('home-stat-lowest-sec-sub').textContent = lowSec && calc.grossVerified > 0 ? `${formatEGP(lowSec[1])} (${Math.round((lowSec[1] / calc.grossVerified) * 100)}%)` : 'No verified expenses yet';
+
+            const sortedGroceries = Object.entries(calc.groceryTotals).sort((a, b) => b[1] - a[1]);
+            if (sortedGroceries[0] && sortedGroceries[0][1] > 0) {
+                const [gName, gVal] = sortedGroceries[0];
+                document.getElementById('home-stat-top-grocery').textContent = gName;
+                document.getElementById('home-stat-top-grocery-sub').textContent = `${formatEGP(gVal)} (${calc.groceryCounts[gName]} purchase${calc.groceryCounts[gName] === 1 ? '' : 's'})`;
+            } else {
+                document.getElementById('home-stat-top-grocery').textContent = '—';
+                document.getElementById('home-stat-top-grocery-sub').textContent = 'Tag grocery items in Add Expense';
+            }
+
+            document.getElementById('home-section-bars').innerHTML = SECTIONS.map(sec => {
+                const val = calc.sectionTotals[sec];
+                const pct = calc.grossVerified > 0 ? Math.min(100, Math.round((val / calc.grossVerified) * 100)) : 0;
+                const eligibleCount = Math.max(1, MEMBERS.filter(m => !isMemberExempt(state.selectedMonth, m.id, sec)).length);
+                return `<div class="space-y-1 text-xs">
+                    <div class="flex justify-between font-bold text-slate-800">
+                        <span>${sec} <span class="text-slate-400 font-normal">(${formatEGP(val / eligibleCount)} / active member)</span></span>
+                        <span>${formatEGP(val)} (${pct}%)</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-bagh-600 rounded-full" style="width:${pct}%"></div></div>
+                </div>`;
+            }).join('');
+
+            const maxGrocVal = Math.max(1, ...sortedGroceries.map(([, v]) => v));
+            document.getElementById('home-grocery-bars').innerHTML = sortedGroceries.slice(0, 6).map(([item, val]) => {
+                const pct = Math.round((val / maxGrocVal) * 100);
+                return `<div class="space-y-1 text-xs">
+                    <div class="flex justify-between font-semibold text-slate-700"><span>${item}</span><span class="font-bold text-slate-900">${formatEGP(val)}</span></div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-amber-500 rounded-full" style="width:${pct}%"></div></div>
+                </div>`;
+            }).join('');
+
+            const avgMemberDaily = calc.wifiUsageLogs.length
+                ? (calc.wifiUsageLogs.reduce((a, b) => a + b.memberDailyGb, 0) / calc.wifiUsageLogs.length)
+                : 0;
+            document.getElementById('home-wifi-daily-badge').textContent = `${avgMemberDaily.toFixed(2)} GB / member / day`;
+            document.getElementById('home-wifi-usage-list').innerHTML = calc.wifiUsageLogs.length
+                ? calc.wifiUsageLogs.map(w => `<div class="p-3 rounded-xl bg-cyan-50/50 border border-cyan-200 flex flex-wrap items-center justify-between gap-2">
+                    <span><strong>${escapeHtml(w.note)}</strong> (${w.gb} GB over ${w.days} days)</span>
+                    <span class="font-extrabold text-cyan-800">${w.memberDailyGb.toFixed(2)} GB/member/day (${w.roomDailyGb.toFixed(2)} GB/day room)</span>
+                </div>`).join('')
+                : '<p class="text-slate-400">Add a Wi-Fi entry with GB pack & start/end dates to track daily GB usage per member.</p>';
+
+            // Profiles
+            document.getElementById('profile-member-tabs').innerHTML = MEMBERS.map(m => {
+                const mav = state.memberAvatars[m.id] || { label: m.name[0], bgClass: m.color };
                 const active = m.id === state.selectedProfileId;
-                return `
-                    <button onclick="state.selectedProfileId='${m.id}'; renderPersonalProfiles(computeMonthCalculations(state.selectedMonth));"
-                        class="p-2.5 rounded-xl border text-center transition flex flex-col items-center ${active ? 'border-bagh-600 bg-bagh-50 ring-2 ring-bagh-500/20' : 'border-slate-200 bg-white hover:border-bagh-300'}">
-                        <span class="w-8 h-8 rounded-full ${av.bgClass} text-white text-xs font-extrabold flex items-center justify-center mb-1">${av.label}</span>
-                        <span class="text-xs font-bold text-slate-900 truncate w-full">${escapeHtml(m.name)}</span>
-                    </button>
-                `;
+                return `<button onclick="state.selectedProfileId='${m.id}'; renderAll();" class="p-2.5 rounded-xl border text-center flex flex-col items-center ${active ? 'border-bagh-600 bg-bagh-50' : 'border-slate-200 bg-white'}">
+                    <span class="w-8 h-8 rounded-full ${mav.bgClass} text-white text-xs font-extrabold flex items-center justify-center mb-1">${mav.label}</span>
+                    <span class="text-xs font-bold text-slate-900 truncate w-full">${escapeHtml(m.name)}</span>
+                </button>`;
             }).join('');
 
-            const targetId = state.selectedProfileId;
-            const targetMember = getMember(targetId);
-            const av = getMemberAvatar(targetId);
-            const ms = calc.memberStats[targetId];
-            const isOwnProfile = targetId === state.currentUserId;
-
-            const owesMeList = [];
-            const iOweList = [];
-            if (ms.netBalance > 0.05) {
-                calc.transfers.filter(t => t.to === targetMember.name).forEach(t => owesMeList.push(`${t.from} owes you ${formatEGP(t.amount)}`));
-            } else if (ms.netBalance < -0.05) {
-                calc.transfers.filter(t => t.from === targetMember.name).forEach(t => iOweList.push(`You owe ${t.to} ${formatEGP(t.amount)}`));
-            }
-
-            const myVerifiedExpenses = state.expenses.filter(e =>
-                getMonthKeyFromDate(e.date) === state.selectedMonth &&
-                e.status === 'verified' &&
-                (e.contributorId || e.submittedById) === targetId &&
-                Number(e.amount) > 0.01
-            );
-
-            const visibleDebts = state.debts.filter(d =>
-                d.lenderId === state.currentUserId || d.borrowerId === state.currentUserId
-            ).filter(d => d.lenderId === targetId || d.borrowerId === targetId);
-
-            const avatarColors = ['bg-emerald-600', 'bg-indigo-600', 'bg-rose-600', 'bg-amber-600', 'bg-cyan-600', 'bg-violet-600', 'bg-slate-800'];
-
-            document.getElementById('personal-profile-container').innerHTML = `
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
-                    <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                        <div class="flex items-center gap-3.5">
-                            <div class="w-14 h-14 rounded-2xl ${av.bgClass} text-white font-extrabold text-lg flex items-center justify-center shadow-xs">${av.label}</div>
-                            <div>
-                                <div class="flex items-center gap-2">
-                                    <h3 class="text-xl font-extrabold text-slate-900">${escapeHtml(targetMember.name)}</h3>
-                                    ${isOwnProfile ? '<span class="px-2 py-0.5 rounded-full bg-bagh-100 text-bagh-800 text-[10px] font-extrabold">Your Profile</span>' : ''}
-                                </div>
-                                <p class="text-xs text-slate-500">Contributions in ${formatMonthLabel(state.selectedMonth)}</p>
-                            </div>
-                        </div>
-                        <button onclick="openPinLoginModal('${targetId}')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
-                            <i class="fa-solid fa-key mr-1.5"></i> Login With 4-Digit PIN
-                        </button>
-                    </div>
-
-                    ${isOwnProfile ? `
-                        <div class="p-4 rounded-2xl bg-bagh-50/70 border border-bagh-200 space-y-3">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                                <h4 class="text-xs font-extrabold uppercase tracking-wider text-bagh-900">Personal Month-End Preface</h4>
-                                <span class="text-sm font-extrabold ${ms.netBalance >= 0 ? 'text-emerald-700' : 'text-rose-700'}">
-                                    Sum Total: ${ms.netBalance >= 0 ? '+' : ''}${formatEGP(ms.netBalance)}
-                                </span>
-                            </div>
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                                <div class="p-3 rounded-xl bg-white border border-bagh-200/70">
-                                    <p class="font-bold text-emerald-700 mb-1">Who Owes You</p>
-                                    ${owesMeList.length ? owesMeList.map(x => `<p class="text-slate-700">• ${escapeHtml(x)}</p>`).join('') : '<p class="text-slate-400">No one owes you right now.</p>'}
-                                </div>
-                                <div class="p-3 rounded-xl bg-white border border-bagh-200/70">
-                                    <p class="font-bold text-rose-700 mb-1">Whom You Owe</p>
-                                    ${iOweList.length ? iOweList.map(x => `<p class="text-slate-700">• ${escapeHtml(x)}</p>`).join('') : '<p class="text-slate-400">You do not owe anyone right now.</p>'}
-                                </div>
-                            </div>
-                        </div>
-                    ` : ''}
-
-                    <div>
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Contributions Across Four Sections</h4>
-                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                            ${SECTIONS.map(sec => `
-                                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                                    <span class="text-[11px] font-bold text-slate-500 block">${sec}</span>
-                                    <span class="text-base font-extrabold text-slate-900 mt-0.5 block">${formatEGP(ms.sectionContributions[sec])}</span>
-                                </div>
-                            `).join('')}
-                        </div>
-                    </div>
-
-                    ${isOwnProfile ? `
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-100">
-                            <form onsubmit="handleChangeOwnPin(event)" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                                <p class="text-xs font-bold text-slate-800">Change Your 4-Digit PIN</p>
-                                <div class="flex gap-2">
-                                    <input type="password" id="own-new-pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required placeholder="New 4 digits"
-                                        class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold tracking-widest text-center outline-none">
-                                    <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-900">Update PIN</button>
-                                </div>
-                            </form>
-
-                            <form onsubmit="handleSaveAvatar(event)" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
-                                <p class="text-xs font-bold text-slate-800">Customize Your Avatar</p>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <input type="text" id="own-avatar-label" maxlength="3" value="${escapeHtml(av.label)}" placeholder="2 chars / emoji"
-                                        class="w-24 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-extrabold text-center outline-none">
-                                    <select id="own-avatar-color" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold outline-none">
-                                        ${avatarColors.map(c => `<option value="${c}" ${av.bgClass === c ? 'selected' : ''}>${c.replace('bg-', '').replace('-600', '').replace('-800', '')}</option>`).join('')}
-                                    </select>
-                                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-bagh-600 text-white text-xs font-bold hover:bg-bagh-700">Save</button>
-                                </div>
-                            </form>
-                        </div>
-
-                        <div class="pt-3 border-t border-slate-100">
-                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Split / Transfer Your Verified Contributions</h4>
-                            ${myVerifiedExpenses.length === 0 ? '<p class="text-xs text-slate-400">No verified entries in this month to split.</p>' : `
-                                <div class="space-y-2">
-                                    ${myVerifiedExpenses.map(e => `
-                                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                                            <div>
-                                                <span class="font-bold text-slate-800">${escapeHtml(e.section)}</span>
-                                                <span class="text-slate-400 ml-1.5">${e.date}</span>
-                                                ${e.note ? `<span class="block text-slate-500">${escapeHtml(e.note)}</span>` : ''}
-                                            </div>
-                                            <div class="flex items-center gap-2.5">
-                                                <span class="font-extrabold text-slate-900">${formatEGP(e.amount)}</span>
-                                                <button onclick="openSelfSplitModal('${e.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-bold">
-                                                    <i class="fa-solid fa-code-branch mr-1"></i> Transfer
-                                                </button>
-                                            </div>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                            `}
-                        </div>
-                    ` : ''}
+            const pMember = getMember(state.selectedProfileId);
+            const pStats = calc.memberStats[pMember.id];
+            document.getElementById('personal-profile-container').innerHTML = `<div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                    <div><h3 class="text-xl font-extrabold text-slate-900">${escapeHtml(pMember.name)}</h3><p class="text-xs text-slate-500">Net balance: <strong>${formatEGP(pStats.netBalance)}</strong></p></div>
+                    ${pMember.id === state.currentUserId ? `<form onsubmit="handleChangeOwnPin(event)" class="flex gap-2">
+                        <input type="password" id="own-new-pin" pattern="[0-9]{4}" maxlength="4" required placeholder="New 4 PIN" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-center">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Save PIN</button>
+                    </form>` : ''}
                 </div>
-
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                            <i class="fa-solid fa-user-lock text-indigo-600"></i> Private Debt Details (Two-Party Only)
-                        </h3>
-                        <p class="text-xs text-slate-500">Visible only to the two members involved (one who gave and one who took the debt).</p>
-                    </div>
-
-                    <form onsubmit="handleAddPrivateDebt(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lender (Who Gave)</label>
-                            <select id="debt-lender" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
-                                ${MEMBERS.map(m => `<option value="${m.id}" ${m.id === state.currentUserId ? 'selected' : ''}>${m.name}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Borrower (Who Took)</label>
-                            <select id="debt-borrower" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
-                                ${MEMBERS.map(m => `<option value="${m.id}" ${m.id === targetId && m.id !== state.currentUserId ? 'selected' : ''}>${m.name}</option>`).join('')}
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Amount (EGP)</label>
-                            <input type="number" id="debt-amount" step="0.01" min="0.01" required placeholder="250" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-extrabold">
-                        </div>
-                        <div class="flex flex-col justify-end">
-                            <input type="text" id="debt-note" placeholder="Reason / note" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs mb-1.5">
-                            <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Add Private Debt</button>
-                        </div>
-                    </form>
-
-                    <div class="space-y-2">
-                        ${visibleDebts.length === 0
-                            ? '<p class="text-xs text-slate-400">No private debt records visible to you here.</p>'
-                            : visibleDebts.map(d => `
-                                <div class="p-3 rounded-xl bg-indigo-50/40 border border-indigo-200/70 flex items-center justify-between text-xs">
-                                    <div>
-                                        <span class="font-bold text-slate-900">${escapeHtml(getMember(d.lenderId).name)}</span>
-                                        <span class="text-slate-400 mx-1">lent to</span>
-                                        <span class="font-bold text-slate-900">${escapeHtml(getMember(d.borrowerId).name)}</span>
-                                        <span class="text-slate-400 ml-2">${d.date}</span>
-                                        ${d.note ? `<p class="text-slate-600 mt-0.5">${escapeHtml(d.note)}</p>` : ''}
-                                    </div>
-                                    <span class="font-extrabold text-indigo-700 text-sm">${formatEGP(d.amount)}</span>
-                                </div>
-                            `).join('')
-                        }
-                    </div>
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    ${SECTIONS.map(sec => `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <span class="text-[11px] font-bold text-slate-500 block">${sec}</span>
+                        <span class="text-base font-extrabold text-slate-900">${formatEGP(pStats.sectionContributions[sec])}</span>
+                    </div>`).join('')}
                 </div>
-            `;
-        }
+            </div>`;
 
-        function renderReserveSection(calc) {
+            // Reserve & Room Fund Donations
             document.getElementById('reserve-summary-cards').innerHTML = `
-                <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100">
-                    <span class="text-[10px] font-bold uppercase text-indigo-700 block">Verified Reserve</span>
-                    <span class="text-lg font-extrabold text-slate-900">${formatEGP(calc.totalReserveVerified)}</span>
-                </div>
-                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100">
-                    <span class="text-[10px] font-bold uppercase text-emerald-700 block">Rollover to Next Mo</span>
-                    <span class="text-lg font-extrabold text-slate-900">${formatEGP(calc.totalReserveRollover)}</span>
-                </div>
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                    <span class="text-[10px] font-bold uppercase text-slate-500 block">Pending Reserve</span>
-                    <span class="text-lg font-extrabold text-amber-600">${calc.pendingReserves.length}</span>
-                </div>
+                <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100"><span class="text-[10px] font-bold uppercase text-indigo-700 block">Verified Reserve</span><span class="text-lg font-extrabold">${formatEGP(calc.totalReserveVerified)}</span></div>
+                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100"><span class="text-[10px] font-bold uppercase text-emerald-700 block">Rollover Next Mo</span><span class="text-lg font-extrabold">${formatEGP(calc.totalReserveRollover)}</span></div>
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200"><span class="text-[10px] font-bold uppercase text-amber-800 block">Donation Pool (Masroor)</span><span class="text-lg font-extrabold text-amber-900">${formatEGP(calc.donationBalanceRemaining)}</span></div>
             `;
+            document.getElementById('reserve-table-body').innerHTML = calc.monthReserves.length ? calc.monthReserves.map(r => `<tr>
+                <td class="py-2.5 px-3">${r.date}</td><td class="py-2.5 px-3 font-bold">${escapeHtml(getMember(r.memberId).name)}</td>
+                <td class="py-2.5 px-3">${escapeHtml(r.note || '—')}</td><td class="py-2.5 px-3 text-right font-extrabold text-indigo-700">${formatEGP(r.amount)}</td>
+                <td class="py-2.5 px-3 text-center">${r.status}</td>
+            </tr>`).join('') : '<tr><td colspan="5" class="py-6 text-center text-slate-400">No reserve entries this month.</td></tr>';
 
-            const tbody = document.getElementById('reserve-table-body');
-            if (calc.monthReserves.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">No reserve money entries in this month.</td></tr>';
-                return;
-            }
-            tbody.innerHTML = [...calc.monthReserves].sort((a, b) => b.date.localeCompare(a.date)).map(r => `
-                <tr>
-                    <td class="py-2.5 px-3 text-slate-500">${r.date}</td>
-                    <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(getMember(r.memberId).name)}</td>
-                    <td class="py-2.5 px-3 text-slate-600">${escapeHtml(r.note || '—')}</td>
-                    <td class="py-2.5 px-3 text-right font-extrabold text-indigo-700">${formatEGP(r.amount)}</td>
-                    <td class="py-2.5 px-3 text-center">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'verified' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${r.status}</span>
-                    </td>
-                </tr>
-            `).join('');
-        }
+            document.getElementById('donation-balance-pill').textContent = `Held by Masroor: ${formatEGP(calc.donationBalanceRemaining)} (of ${formatEGP(calc.totalDonationVerified)})`;
+            document.getElementById('donations-table-body').innerHTML = calc.monthDonations.length ? calc.monthDonations.map(d => `<tr>
+                <td class="py-2.5 px-3">${d.date}</td>
+                <td class="py-2.5 px-3 font-bold text-amber-950">${escapeHtml(d.donorName || 'External Donation')}</td>
+                <td class="py-2.5 px-3">${escapeHtml(d.note || '—')}</td>
+                <td class="py-2.5 px-3 text-right font-extrabold text-amber-800">${formatEGP(d.amount)}</td>
+                <td class="py-2.5 px-3 text-center">${d.status}</td>
+            </tr>`).join('') : '<tr><td colspan="5" class="py-5 text-center text-slate-400">No external room fund donations this month.</td></tr>';
 
-        function renderVerificationQueue(calc) {
-            const listEl = document.getElementById('public-queue-list');
-            const items = [
+            // Queue
+            const qItems = [
                 ...calc.pendingExpenses.map(e => ({ kind: 'expense', item: e })),
-                ...calc.pendingReserves.map(r => ({ kind: 'reserve', item: r }))
+                ...calc.pendingReserves.map(r => ({ kind: 'reserve', item: r })),
+                ...calc.pendingDonations.map(d => ({ kind: 'donation', item: d }))
             ];
-
-            if (items.length === 0) {
-                listEl.innerHTML = '<div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-400">Verification queue is clear for this month.</div>';
-                return;
-            }
-
-            listEl.innerHTML = items.map(({ kind, item }) => {
-                const who = kind === 'expense' ? getMember(item.contributorId || item.submittedById).name : getMember(item.memberId).name;
-                const title = kind === 'expense' ? `${item.section} (${item.paymentSource})` : 'Reserve Money Deposit';
-                return `
-                    <div class="p-4 rounded-xl border border-amber-200 bg-amber-50/30 flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-xs">
-                            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px] uppercase mr-1.5">Pending</span>
-                            <strong class="text-slate-900 text-sm">${escapeHtml(title)}</strong>
-                            <p class="text-slate-500 mt-0.5">Member: <strong>${escapeHtml(who)}</strong> • ${item.date} ${item.note ? `• "${escapeHtml(item.note)}"` : ''}</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="font-extrabold text-slate-900 text-sm mr-2">${formatEGP(item.amount)}</span>
-                            ${state.isAdminUnlocked ? `
-                                <button onclick="verifyQueueItem('${kind}', '${item.id}', true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Verify</button>
-                                <button onclick="verifyQueueItem('${kind}', '${item.id}', false)" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">Reject</button>
-                            ` : '<span class="text-[11px] font-semibold text-amber-700">Masroor to verify</span>'}
-                        </div>
+            document.getElementById('public-queue-list').innerHTML = qItems.length ? qItems.map(({ kind, item }) => {
+                const who = kind === 'expense'
+                    ? (item.paymentSource === 'Donation Fund' ? 'Donation Fund (Masroor)' : getMember(item.contributorId || item.submittedById).name)
+                    : (kind === 'donation' ? (item.donorName || 'External Donor') : getMember(item.memberId).name);
+                const label = kind === 'expense' ? `${escapeHtml(item.section)} • ${escapeHtml(item.paymentSource)}` : (kind === 'donation' ? 'Room Fund Donation (Masroor)' : 'Reserve Money');
+                return `<div class="p-4 rounded-xl border border-amber-200 bg-amber-50/30 flex items-center justify-between gap-3 text-xs">
+                    <div><strong>${label}</strong> • ${escapeHtml(who)} • ${item.date}</div>
+                    <div class="flex items-center gap-2"><span class="font-extrabold">${formatEGP(item.amount)}</span>
+                        ${state.isAdminUnlocked ? `<button onclick="verifyQueueItem('${kind}','${item.id}',true)" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-bold">Verify</button>
+                        <button onclick="verifyQueueItem('${kind}','${item.id}',false)" class="px-2.5 py-1 rounded bg-rose-100 text-rose-700 font-bold">Reject</button>` : ''}
                     </div>
-                `;
-            }).join('');
-        }
+                </div>`;
+            }).join('') : '<div class="p-6 rounded-xl bg-slate-50 text-center text-xs text-slate-400">No pending items.</div>';
 
-        function renderAdminSection() {
-            const accessCard = document.getElementById('admin-access-card');
-            if (state.isAdminUnlocked) {
-                accessCard.innerHTML = `
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-lg font-extrabold text-bagh-900">Masroor Admin Powers Active</h2>
-                            <p class="text-xs text-slate-600">You can fix monthly amounts, verify entries, and exempt roommates from specific sections.</p>
+            // Admin
+            document.getElementById('admin-access-card').innerHTML = state.isAdminUnlocked
+                ? `<div class="flex items-center justify-between"><div><h2 class="text-lg font-extrabold text-bagh-900">Masroor Admin Unlocked</h2><p class="text-xs text-slate-500">Set monthly rates, monthly exemptions, or per-entry Wi-Fi/Gas exemptions below.</p></div><button onclick="state.isAdminUnlocked=false;renderAll();" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">Lock</button></div>`
+                : `<div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-lg font-extrabold text-slate-900">Masroor Admin Gate</h2><p class="text-xs text-slate-500">Enter Admin PIN (default 1234).</p></div><div class="flex gap-2"><input type="password" id="inline-admin-pin" maxlength="6" placeholder="PIN" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-center"><button onclick="unlockMasroorInline()" class="px-4 py-2 rounded-xl bg-bagh-600 text-white text-xs font-bold">Unlock</button></div></div>`;
+
+            const mEx = state.exemptions[state.selectedMonth] || {};
+            document.getElementById('admin-exemptions-matrix').innerHTML = MEMBERS.map(m => `<div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                <p class="text-xs font-extrabold text-slate-900 mb-2">${escapeHtml(m.name)}</p>
+                <div class="flex flex-wrap gap-2">${SECTIONS.map(sec => {
+                    const checked = (mEx[m.id] || []).includes(sec);
+                    return `<label class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-lg border cursor-pointer ${checked ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-white border-slate-200'}">
+                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMemberExemption('${m.id}','${sec}',this.checked)"><span>Exempt ${sec}</span>
+                    </label>`;
+                }).join('')}</div>
+            </div>`).join('');
+
+            const wifiOrGasEntries = calc.monthExpenses.filter(e => e.section === 'Wi-Fi' || e.section === 'Gas').sort((a, b) => b.date.localeCompare(a.date));
+            document.getElementById('admin-entry-exemptions-list').innerHTML = wifiOrGasEntries.length
+                ? wifiOrGasEntries.map(e => {
+                    const exSet = new Set(e.exemptMemberIds || []);
+                    return `<div class="p-3 rounded-xl border border-slate-200 bg-white space-y-2 text-xs">
+                        <div class="flex items-center justify-between font-bold text-slate-900">
+                            <span>${escapeHtml(e.section)} • ${e.date} • ${formatEGP(e.amount)}</span>
+                            <span class="text-[10px] text-slate-500">${escapeHtml(e.note || e.status)}</span>
                         </div>
-                        <button onclick="lockMasroorAdmin()" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Lock Admin</button>
-                    </div>
-                `;
-            } else {
-                accessCard.innerHTML = `
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-lg font-extrabold text-slate-900">Masroor Admin Gate</h2>
-                            <p class="text-xs text-slate-500">Unlock with Admin PIN (default <span class="font-mono font-bold">1234</span>) to fix monthly amounts, verify queue items, or manage exemptions.</p>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <input type="password" id="inline-admin-pin" maxlength="6" placeholder="PIN" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-center">
-                            <button onclick="unlockMasroorInline()" class="px-4 py-2 rounded-xl bg-bagh-600 hover:bg-bagh-700 text-white text-xs font-bold">Unlock</button>
-                        </div>
-                    </div>
-                `;
-            }
+                        <div class="flex flex-wrap gap-1.5">${MEMBERS.map(m => {
+                            const isEx = exSet.has(m.id);
+                            return `<label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border cursor-pointer text-[10px] font-bold ${isEx ? 'bg-rose-100 border-rose-300 text-rose-900' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                                <input type="checkbox" ${isEx ? 'checked' : ''} onchange="toggleEntryExemption('${e.id}','${m.id}',this.checked)">
+                                <span>Exempt ${escapeHtml(m.name)}</span>
+                            </label>`;
+                        }).join('')}</div>
+                    </div>`;
+                }).join('')
+                : '<p class="text-xs text-slate-400">No Wi-Fi or Gas entries in this month yet.</p>';
 
-            const rates = state.monthlyRates[state.selectedMonth] || {};
-            document.getElementById('admin-rate-wifi').value = rates.wifi ?? '';
-            document.getElementById('admin-rate-gas').value = rates.gas ?? '';
-            document.getElementById('admin-rate-rent').value = rates.rent ?? '';
-
-            const monthExempts = state.exemptions[state.selectedMonth] || {};
-            document.getElementById('admin-exemptions-matrix').innerHTML = MEMBERS.map(m => {
-                const userEx = monthExempts[m.id] || [];
-                return `
-                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
-                        <p class="text-xs font-extrabold text-slate-900 mb-2">${escapeHtml(m.name)}</p>
-                        <div class="flex flex-wrap gap-2">
-                            ${SECTIONS.map(sec => {
-                                const checked = userEx.includes(sec);
-                                return `
-                                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-lg border cursor-pointer ${checked ? 'bg-amber-100 border-amber-300 text-amber-900' : 'bg-white border-slate-200 text-slate-600'}">
-                                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMemberExemption('${m.id}', '${sec}', this.checked)">
-                                        <span>Exempt ${sec}</span>
-                                    </label>
-                                `;
-                            }).join('')}
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            // Settlement
+            document.getElementById('settlement-transfers-box').innerHTML = calc.transfers.length
+                ? calc.transfers.map(t => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between text-xs"><span><strong>${escapeHtml(t.from)}</strong> pays <strong>${escapeHtml(t.to)}</strong></span><strong>${formatEGP(t.amount)}</strong></div>`).join('')
+                : '<div class="col-span-2 p-3.5 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold text-center">All members settled.</div>';
+            document.getElementById('settlement-matrix-body').innerHTML = Object.values(calc.memberStats).map(ms => `<tr>
+                <td class="py-3 px-4 font-bold">${escapeHtml(ms.member.name)}</td>
+                <td class="py-3 px-4 text-right">${formatEGP(ms.pocketPaid)}</td>
+                <td class="py-3 px-4 text-right text-indigo-700">${formatEGP(ms.reserveDeposits)}</td>
+                <td class="py-3 px-4 text-right text-slate-500">${formatEGP(ms.obligationShare)}</td>
+                <td class="py-3 px-4 text-right font-extrabold">${formatEGP(ms.netBalance)}</td>
+                <td class="py-3 px-4 text-right font-bold text-indigo-600">${formatEGP(ms.rolloverNextMonth)}</td>
+            </tr>`).join('');
         }
 
-        function renderSettlementSection(calc) {
-            const box = document.getElementById('settlement-transfers-box');
-            if (calc.transfers.length === 0) {
-                box.innerHTML = '<div class="col-span-2 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold text-center">All members settled for this month.</div>';
-            } else {
-                box.innerHTML = calc.transfers.map(t => `
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-                        <span><strong class="text-rose-700">${escapeHtml(t.from)}</strong> pays <strong class="text-emerald-700">${escapeHtml(t.to)}</strong></span>
-                        <strong class="text-slate-900 text-sm">${formatEGP(t.amount)}</strong>
-                    </div>
-                `).join('');
-            }
-
-            document.getElementById('settlement-matrix-body').innerHTML = Object.values(calc.memberStats).map(ms => `
-                <tr>
-                    <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(ms.member.name)}</td>
-                    <td class="py-3 px-4 text-right font-semibold text-slate-700">${formatEGP(ms.pocketPaid)}</td>
-                    <td class="py-3 px-4 text-right font-semibold text-indigo-700">${formatEGP(ms.reserveDeposits)}</td>
-                    <td class="py-3 px-4 text-right text-slate-500">${formatEGP(ms.obligationShare)}</td>
-                    <td class="py-3 px-4 text-right font-extrabold ${ms.netBalance > 0 ? 'text-emerald-700' : (ms.netBalance < 0 ? 'text-rose-700' : 'text-slate-600')}">
-                        ${ms.netBalance > 0 ? '+' : ''}${formatEGP(ms.netBalance)}
-                    </td>
-                    <td class="py-3 px-4 text-right font-bold text-indigo-600">${formatEGP(ms.rolloverNextMonth)}</td>
-                </tr>
-            `).join('');
-        }
-
-        // =====================================================================
-        // 5. NAVIGATION, FORMS, PIN AUTH, SELF-SPLIT & ADMIN ACTIONS
-        // =====================================================================
-        function switchView(viewName) {
-            state.activeView = viewName;
-            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
-            const target = document.getElementById(`view-${viewName}`);
-            if (target) target.classList.remove('hidden');
-
-            document.querySelectorAll('.dash-nav-btn').forEach(btn => {
-                btn.classList.remove('bg-bagh-600', 'text-white', 'shadow-xs');
-                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
-            });
-            const activeNav = document.getElementById(`nav-${viewName}`);
-            if (activeNav) {
-                activeNav.classList.remove('text-slate-600', 'hover:bg-slate-100');
-                activeNav.classList.add('bg-bagh-600', 'text-white', 'shadow-xs');
-            }
-            toggleMobileSidebar(false);
-        }
-
-        function toggleMobileSidebar(forceState) {
-            const sb = document.getElementById('left-dashboard');
-            const bd = document.getElementById('sidebar-backdrop');
-            const isOpen = forceState !== undefined ? forceState : sb.classList.contains('-translate-x-full');
-            if (isOpen) {
-                sb.classList.remove('-translate-x-full');
-                bd.classList.remove('hidden');
-            } else {
-                sb.classList.add('-translate-x-full');
-                bd.classList.add('hidden');
-            }
-        }
-
-        function changeSelectedCycle(mk) {
-            state.selectedMonth = mk;
-            renderAll();
-        }
-
-        function selectSection(sec) {
-            document.getElementById('exp-section').value = sec;
-            document.querySelectorAll('.sec-choice-btn').forEach(b => {
-                b.className = 'sec-choice-btn p-3.5 rounded-xl border border-slate-200 hover:border-bagh-400 text-left transition';
-            });
-            const active = document.getElementById(`sec-btn-${sec}`);
-            if (active) active.className = 'sec-choice-btn p-3.5 rounded-xl border-2 border-bagh-600 bg-bagh-50/70 text-left transition';
-            updateFixedRateHint();
-        }
-
-        function updateFixedRateHint() {
-            const sec = document.getElementById('exp-section').value;
-            const rates = state.monthlyRates[state.selectedMonth] || {};
-            const banner = document.getElementById('fixed-rate-banner');
-            const textEl = document.getElementById('fixed-rate-text');
-
-            let fixedVal = null;
-            if (sec === 'Wi-Fi' && rates.wifi > 0) fixedVal = rates.wifi;
-            if (sec === 'Gas' && rates.gas > 0) fixedVal = rates.gas;
-            if (sec === 'Room Rent' && rates.rent > 0) fixedVal = rates.rent;
-
-            if (fixedVal !== null) {
-                banner.classList.remove('hidden');
-                textEl.textContent = `Admin fixed amount for ${sec} (${formatMonthLabel(state.selectedMonth)}): ${formatEGP(fixedVal)}`;
-            } else {
-                banner.classList.add('hidden');
-            }
-        }
-
-        function applyFixedRateToAmount() {
-            const sec = document.getElementById('exp-section').value;
-            const rates = state.monthlyRates[state.selectedMonth] || {};
-            const val = sec === 'Wi-Fi' ? rates.wifi : (sec === 'Gas' ? rates.gas : rates.rent);
-            if (val) document.getElementById('exp-amount').value = val;
-        }
-
-        function toggleSourceMember() {
-            const src = document.getElementById('exp-source').value;
-            const wrap = document.getElementById('exp-contributor-wrap');
-            wrap.classList.toggle('opacity-70', src === 'Reserve Money');
-        }
-
-        async function handleAddExpenseSubmit(e) {
-            e.preventDefault();
-            if (!currentUser || !db) {
-                showToast('Connecting to live database...', 'error');
-                return;
-            }
-
-            const section = document.getElementById('exp-section').value;
-            const paymentSource = document.getElementById('exp-source').value;
-            const contributorId = document.getElementById('exp-contributor').value;
-            const date = document.getElementById('exp-date').value;
-            const amount = parseFloat(document.getElementById('exp-amount').value);
-            const note = document.getElementById('exp-note').value.trim();
-
-            if (!amount || amount <= 0 || !date) {
-                showToast('Enter a valid amount and date.', 'error');
-                return;
-            }
-
-            try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses'), {
-                    section,
-                    paymentSource,
-                    contributorId,
-                    submittedById: state.currentUserId,
-                    date,
-                    amount,
-                    note,
-                    status: state.isAdminUnlocked ? 'verified' : 'pending',
-                    createdAt: new Date().toISOString()
-                });
-                state.selectedMonth = getMonthKeyFromDate(date);
-                document.getElementById('exp-amount').value = '';
-                document.getElementById('exp-note').value = '';
-                renderAll();
-                showToast(state.isAdminUnlocked ? 'Verified & added!' : 'Sent to Verification Queue!', 'success');
-            } catch (err) {
-                console.error(err);
-                showToast('Could not save expense.', 'error');
-            }
-        }
-
-        async function handleAddReserveSubmit(e) {
-            e.preventDefault();
-            if (!currentUser || !db) return;
-
-            const memberId = document.getElementById('res-member').value;
-            const amount = parseFloat(document.getElementById('res-amount').value);
-            const date = document.getElementById('res-date').value;
-            const note = document.getElementById('res-note').value.trim();
-
-            if (!amount || amount <= 0 || !date) return;
-
-            try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_reserves'), {
-                    memberId,
-                    amount,
-                    date,
-                    note,
-                    status: state.isAdminUnlocked ? 'verified' : 'pending',
-                    createdAt: new Date().toISOString()
-                });
-                state.selectedMonth = getMonthKeyFromDate(date);
-                document.getElementById('res-amount').value = '';
-                document.getElementById('res-note').value = '';
-                renderAll();
-                showToast('Reserve money submitted to queue!', 'success');
-            } catch (err) {
-                showToast('Failed to save reserve money.', 'error');
-            }
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            const b = { success: 'border-emerald-500', error: 'border-rose-500', info: 'border-bagh-500' };
+            t.className = `pointer-events-auto bg-slate-900 text-white border-l-4 ${b[type] || b.info} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold animate-fade-in`;
+            t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 250); }, 2800);
         }
 
         function updateGatePinHint() {
             const id = document.getElementById('gate-member-select').value;
-            const hint = document.getElementById('gate-pin-hint');
-            if (!id) {
-                hint.innerHTML = 'Select your name and enter your 4-digit PIN.';
-                return;
-            }
-            hint.innerHTML = id === 'masroor'
-                ? 'Masroor Admin default PIN: <span class="font-mono font-bold text-slate-600">1234</span> (or custom)'
-                : 'Default 4-digit PIN: <span class="font-mono font-bold text-slate-600">1111</span> (or your updated PIN)';
+            document.getElementById('gate-pin-hint').innerHTML = id === 'masroor'
+                ? 'Masroor Admin default PIN: <span class="font-mono font-bold text-slate-600">1234</span>'
+                : 'Default 4-digit PIN: <span class="font-mono font-bold text-slate-600">1111</span>';
         }
 
         function submitEntryGateLogin(e) {
             e.preventDefault();
             const id = document.getElementById('gate-member-select').value;
             const pin = document.getElementById('gate-pin-input').value.trim();
-
-            if (!id) {
-                showToast('Please select your name first.', 'error');
-                return;
-            }
-
+            if (!id) return;
             if (id === 'masroor' && pin === state.adminPin) {
-                state.currentUserId = 'masroor';
-                state.selectedProfileId = 'masroor';
-                state.isAdminUnlocked = true;
-                state.isAuthenticated = true;
+                state.currentUserId = 'masroor'; state.selectedProfileId = 'masroor'; state.isAdminUnlocked = true; state.isAuthenticated = true;
                 document.getElementById('gate-pin-input').value = '';
-                renderAll();
-                showToast('Welcome Masroor! Admin unlocked.', 'success');
-                return;
+                renderAll(); showToast('Welcome Masroor!', 'success'); return;
             }
-
-            const expected = state.memberPins[id] || '1111';
-            if (pin === expected) {
-                state.currentUserId = id;
-                state.selectedProfileId = id;
-                state.isAdminUnlocked = false;
-                state.isAuthenticated = true;
+            if (pin === (state.memberPins[id] || '1111')) {
+                state.currentUserId = id; state.selectedProfileId = id; state.isAdminUnlocked = false; state.isAuthenticated = true;
                 document.getElementById('gate-pin-input').value = '';
-                renderAll();
-                showToast(`Welcome ${getMember(id).name}!`, 'success');
-            } else {
-                showToast('Incorrect 4-digit PIN. Try again.', 'error');
-            }
-        }
-
-        function openPinLoginModal(preselectId) {
-            const sel = document.getElementById('pin-login-member');
-            sel.innerHTML = MEMBERS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
-            sel.value = preselectId || state.currentUserId || MEMBERS[0].id;
-            document.getElementById('pin-login-input').value = '';
-            updatePinLoginHint();
-            const m = document.getElementById('pin-login-modal');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-        }
-
-        function closePinLoginModal() {
-            const m = document.getElementById('pin-login-modal');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
-        }
-
-        function updatePinLoginHint() {
-            const id = document.getElementById('pin-login-member').value;
-            const hint = document.getElementById('pin-login-hint');
-            hint.innerHTML = id === 'masroor'
-                ? 'Masroor Admin default PIN: <span class="font-mono font-bold text-slate-600">1234</span> (or custom)'
-                : 'Default 4-digit PIN: <span class="font-mono font-bold text-slate-600">1111</span> (or your updated PIN)';
-        }
-
-        function submitMemberPinLogin(e) {
-            e.preventDefault();
-            const id = document.getElementById('pin-login-member').value;
-            const pin = document.getElementById('pin-login-input').value.trim();
-
-            if (id === 'masroor' && pin === state.adminPin) {
-                state.currentUserId = 'masroor';
-                state.selectedProfileId = 'masroor';
-                state.isAdminUnlocked = true;
-                state.isAuthenticated = true;
-                closePinLoginModal();
-                renderAll();
-                showToast('Signed in as Masroor (Admin unlocked)!', 'success');
-                return;
-            }
-
-            const expected = state.memberPins[id] || '1111';
-            if (pin === expected) {
-                state.currentUserId = id;
-                state.selectedProfileId = id;
-                if (id !== 'masroor') state.isAdminUnlocked = false;
-                state.isAuthenticated = true;
-                closePinLoginModal();
-                renderAll();
-                showToast(`Signed in as ${getMember(id).name}!`, 'success');
+                renderAll(); showToast(`Welcome ${getMember(id).name}!`, 'success');
             } else {
                 showToast('Incorrect 4-digit PIN.', 'error');
             }
         }
 
-        function quickSignInSelectedMember() {
-            const id = document.getElementById('pin-login-member').value;
-            document.getElementById('pin-login-input').value = id === 'masroor' ? state.adminPin : (state.memberPins[id] || '1111');
+        function openSwitchMember() {
+            state.isAuthenticated = false;
+            renderAll();
+        }
+
+        function switchView(v) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${v}`)?.classList.remove('hidden');
+            document.querySelectorAll('.dash-nav-btn').forEach(btn => {
+                btn.classList.remove('bg-bagh-600', 'text-white', 'shadow-xs');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const active = document.getElementById(`nav-${v}`);
+            if (active) { active.classList.remove('text-slate-600', 'hover:bg-slate-100'); active.classList.add('bg-bagh-600', 'text-white', 'shadow-xs'); }
+            toggleMobileSidebar(false);
+        }
+
+        function toggleMobileSidebar(force) {
+            const sb = document.getElementById('left-dashboard');
+            const bd = document.getElementById('sidebar-backdrop');
+            const open = force !== undefined ? force : sb.classList.contains('-translate-x-full');
+            sb.classList.toggle('-translate-x-full', !open);
+            bd.classList.toggle('hidden', !open);
+        }
+
+        function changeSelectedCycle(mk) { state.selectedMonth = mk; renderAll(); }
+        function toggleBaithulGrocerySelect() {
+            const t = document.getElementById('exp-baithul-type').value;
+            document.getElementById('exp-grocery-item-wrap').classList.toggle('hidden', t !== 'Groceries');
+        }
+        function toggleExpenseSourceUI() {
+            const src = document.getElementById('exp-source').value;
+            const wrap = document.getElementById('exp-contributor-wrap');
+            if (src === 'Donation Fund') {
+                wrap.classList.add('opacity-50');
+            } else {
+                wrap.classList.remove('opacity-50');
+            }
+        }
+        function selectSection(sec) {
+            document.getElementById('exp-section').value = sec;
+            document.querySelectorAll('.sec-choice-btn').forEach(b => b.className = 'sec-choice-btn p-3.5 rounded-xl border border-slate-200 hover:border-bagh-400 text-left transition');
+            const el = document.getElementById(`sec-btn-${sec}`);
+            if (el) el.className = 'sec-choice-btn p-3.5 rounded-xl border-2 border-bagh-600 bg-bagh-50/70 text-left transition';
+            document.getElementById('baithul-grocery-box').classList.toggle('hidden', sec !== 'Baithul Maal');
+            document.getElementById('wifi-usage-box').classList.toggle('hidden', sec !== 'Wi-Fi');
+            renderPerEntryExemptionCheckboxes();
+        }
+        function applyFixedRateToAmount() {
+            const sec = document.getElementById('exp-section').value;
+            const r = state.monthlyRates[state.selectedMonth] || {};
+            const val = sec === 'Wi-Fi' ? r.wifi : (sec === 'Gas' ? r.gas : r.rent);
+            if (val) document.getElementById('exp-amount').value = val;
+        }
+
+        async function handleAddExpenseSubmit(e) {
+            e.preventDefault();
+            if (!currentUser || !db) { showToast('Connecting to database...', 'error'); return; }
+            const amount = parseFloat(document.getElementById('exp-amount').value);
+            const date = document.getElementById('exp-date').value;
+            if (!amount || amount <= 0 || !date) return;
+
+            const section = document.getElementById('exp-section').value;
+            const paymentSource = document.getElementById('exp-source').value;
+            const exemptMemberIds = (state.isAdminUnlocked && (section === 'Wi-Fi' || section === 'Gas'))
+                ? Array.from(document.querySelectorAll('#per-entry-exemption-checks input[type="checkbox"]:checked')).map(cb => cb.value)
+                : [];
+
+            if (paymentSource === 'Donation Fund') {
+                const calc = computeMonthCalculations(getMonthKeyFromDate(date));
+                if (amount > calc.donationBalanceRemaining + 0.001) {
+                    showToast(`Donation Fund held by Masroor only has ${formatEGP(calc.donationBalanceRemaining)}.`, 'error');
+                    return;
+                }
+            }
+
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses'), {
+                section,
+                baithulType: section === 'Baithul Maal' ? document.getElementById('exp-baithul-type').value : null,
+                groceryItem: (section === 'Baithul Maal' && document.getElementById('exp-baithul-type').value === 'Groceries') ? document.getElementById('exp-grocery-item').value : null,
+                wifiGb: section === 'Wi-Fi' ? (parseFloat(document.getElementById('exp-wifi-gb').value) || null) : null,
+                wifiStart: section === 'Wi-Fi' ? (document.getElementById('exp-wifi-start').value || null) : null,
+                wifiEnd: section === 'Wi-Fi' ? (document.getElementById('exp-wifi-end').value || null) : null,
+                paymentSource,
+                contributorId: paymentSource === 'Donation Fund' ? null : document.getElementById('exp-contributor').value,
+                submittedById: state.currentUserId,
+                exemptMemberIds,
+                date, amount,
+                note: document.getElementById('exp-note').value.trim(),
+                status: state.isAdminUnlocked ? 'verified' : 'pending',
+                createdAt: new Date().toISOString()
+            });
+            document.getElementById('exp-amount').value = '';
+            document.getElementById('exp-note').value = '';
+            document.querySelectorAll('#per-entry-exemption-checks input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+            showToast('Submitted to Verification Queue!', 'success');
+        }
+
+        async function handleAddReserveSubmit(e) {
+            e.preventDefault();
+            if (!currentUser || !db) return;
+            const amount = parseFloat(document.getElementById('res-amount').value);
+            const date = document.getElementById('res-date').value;
+            if (!amount || amount <= 0 || !date) return;
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_reserves'), {
+                memberId: document.getElementById('res-member').value,
+                amount, date,
+                note: document.getElementById('res-note').value.trim(),
+                status: state.isAdminUnlocked ? 'verified' : 'pending',
+                createdAt: new Date().toISOString()
+            });
+            document.getElementById('res-amount').value = '';
+            document.getElementById('res-note').value = '';
+            showToast('Reserve money submitted!', 'success');
+        }
+
+        async function handleAddDonationSubmit(e) {
+            e.preventDefault();
+            if (!currentUser || !db) return;
+            const donorName = document.getElementById('don-source').value.trim();
+            const amount = parseFloat(document.getElementById('don-amount').value);
+            const date = document.getElementById('don-date').value;
+            if (!donorName || !amount || amount <= 0 || !date) return;
+
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_donations'), {
+                donorName,
+                heldByAdminId: 'masroor',
+                submittedById: state.currentUserId,
+                amount, date,
+                note: document.getElementById('don-note').value.trim(),
+                status: state.isAdminUnlocked ? 'verified' : 'pending',
+                createdAt: new Date().toISOString()
+            });
+            document.getElementById('don-source').value = '';
+            document.getElementById('don-amount').value = '';
+            document.getElementById('don-note').value = '';
+            showToast('Room Fund donation submitted for Masroor!', 'success');
         }
 
         async function handleChangeOwnPin(e) {
             e.preventDefault();
-            const newPin = document.getElementById('own-new-pin').value.trim();
-            if (!/^[0-9]{4}$/.test(newPin)) {
-                showToast('PIN must be exactly 4 digits.', 'error');
-                return;
-            }
-            if (!currentUser || !db) return;
-
-            const updatedPins = { ...state.memberPins, [state.currentUserId]: newPin };
-            const payload = { memberPins: updatedPins };
-            if (state.currentUserId === 'masroor') {
-                payload.adminPin = newPin;
-                state.adminPin = newPin;
-            }
-            state.memberPins = updatedPins;
+            const pin = document.getElementById('own-new-pin').value.trim();
+            if (!/^[0-9]{4}$/.test(pin) || !currentUser || !db) return;
+            const pins = { ...state.memberPins, [state.currentUserId]: pin };
+            const payload = { memberPins: pins };
+            if (state.currentUserId === 'masroor') { payload.adminPin = pin; state.adminPin = pin; }
+            state.memberPins = pins;
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room'), payload, { merge: true });
             document.getElementById('own-new-pin').value = '';
-            showToast('Your 4-digit PIN has been updated!', 'success');
-        }
-
-        async function handleSaveAvatar(e) {
-            e.preventDefault();
-            const label = (document.getElementById('own-avatar-label').value.trim() || getMember(state.currentUserId).name.charAt(0)).toUpperCase();
-            const bgClass = document.getElementById('own-avatar-color').value;
-            if (!currentUser || !db) return;
-
-            const updatedAvatars = { ...state.memberAvatars, [state.currentUserId]: { label, bgClass } };
-            state.memberAvatars = updatedAvatars;
-            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room'), { memberAvatars: updatedAvatars }, { merge: true });
-            renderAll();
-            showToast('Avatar saved!', 'success');
-        }
-
-        function openSelfSplitModal(expenseId) {
-            const exp = state.expenses.find(x => x.id === expenseId);
-            if (!exp) return;
-            state.selfSplitContext = exp;
-
-            document.getElementById('self-split-from').textContent = getMember(state.currentUserId).name;
-            document.getElementById('self-split-desc').textContent = `${exp.section} (${exp.date})`;
-            document.getElementById('self-split-orig').textContent = formatEGP(exp.amount);
-
-            const toSel = document.getElementById('self-split-to');
-            toSel.innerHTML = MEMBERS.filter(m => m.id !== state.currentUserId).map(m => `<option value="${m.id}">${m.name}</option>`).join('');
-
-            const half = Math.round((Number(exp.amount) / 2) * 100) / 100;
-            const amtInp = document.getElementById('self-split-amount');
-            amtInp.max = Number(exp.amount);
-            amtInp.value = half > 0 ? half : Number(exp.amount);
-
-            updateSelfSplitPreview();
-            const m = document.getElementById('self-split-modal');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-        }
-
-        function closeSelfSplitModal() {
-            const m = document.getElementById('self-split-modal');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
-            state.selfSplitContext = null;
-        }
-
-        function updateSelfSplitPreview() {
-            if (!state.selfSplitContext) return;
-            const orig = Number(state.selfSplitContext.amount);
-            const transfer = parseFloat(document.getElementById('self-split-amount').value) || 0;
-            const rem = Math.max(0, Math.round((orig - transfer) * 100) / 100);
-            const toName = getMember(document.getElementById('self-split-to').value).name;
-
-            document.getElementById('self-split-rem-val').textContent = formatEGP(rem);
-            document.getElementById('self-split-to-label').textContent = `${toName} gets:`;
-            document.getElementById('self-split-to-val').textContent = formatEGP(transfer);
-        }
-
-        async function submitSelfSplitTransfer(e) {
-            e.preventDefault();
-            if (!state.selfSplitContext || !currentUser || !db) return;
-            const exp = state.selfSplitContext;
-            const orig = Number(exp.amount);
-            const transfer = Math.round((parseFloat(document.getElementById('self-split-amount').value) || 0) * 100) / 100;
-            const toId = document.getElementById('self-split-to').value;
-
-            if (transfer <= 0 || transfer > orig) {
-                showToast(`Enter an amount up to ${orig.toFixed(2)} EGP.`, 'error');
-                return;
-            }
-
-            const rem = Math.round((orig - transfer) * 100) / 100;
-            const noteTag = `Transferred ${transfer.toFixed(0)} EGP from ${getMember(state.currentUserId).name}`;
-
-            try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses'), {
-                    section: exp.section,
-                    paymentSource: exp.paymentSource,
-                    contributorId: toId,
-                    submittedById: state.currentUserId,
-                    date: exp.date,
-                    amount: transfer,
-                    note: exp.note ? `${exp.note} (${noteTag})` : noteTag,
-                    status: 'verified',
-                    createdAt: new Date().toISOString()
-                });
-
-                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'v2_expenses', exp.id);
-                if (rem <= 0.009) {
-                    await deleteDoc(ref);
-                } else {
-                    await updateDoc(ref, { amount: rem });
-                }
-
-                closeSelfSplitModal();
-                showToast(`Transferred ${formatEGP(transfer)} to ${getMember(toId).name}!`, 'success');
-            } catch (err) {
-                showToast('Transfer failed.', 'error');
-            }
-        }
-
-        async function handleAddPrivateDebt(e) {
-            e.preventDefault();
-            if (!currentUser || !db) return;
-            const lenderId = document.getElementById('debt-lender').value;
-            const borrowerId = document.getElementById('debt-borrower').value;
-            const amount = parseFloat(document.getElementById('debt-amount').value);
-            const note = document.getElementById('debt-note').value.trim();
-
-            if (lenderId === borrowerId) {
-                showToast('Lender and borrower must be different members.', 'error');
-                return;
-            }
-            if (!amount || amount <= 0) return;
-
-            try {
-                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'v2_debts'), {
-                    lenderId,
-                    borrowerId,
-                    amount,
-                    note,
-                    date: new Date().toISOString().split('T')[0],
-                    createdAt: new Date().toISOString()
-                });
-                document.getElementById('debt-amount').value = '';
-                document.getElementById('debt-note').value = '';
-                showToast('Private debt recorded (visible only to lender & borrower).', 'success');
-            } catch (err) {
-                showToast('Failed to save private debt.', 'error');
-            }
+            showToast('PIN updated!', 'success');
         }
 
         function unlockMasroorInline() {
             const pin = document.getElementById('inline-admin-pin').value.trim();
             if (pin === state.adminPin || pin === '1234') {
-                state.isAdminUnlocked = true;
-                state.currentUserId = 'masroor';
-                state.isAuthenticated = true;
-                renderAll();
-                showToast('Masroor Admin unlocked!', 'success');
-            } else {
-                showToast('Wrong Admin PIN.', 'error');
-            }
-        }
-
-        function lockMasroorAdmin() {
-            state.isAdminUnlocked = false;
-            renderAll();
-            showToast('Admin locked.', 'info');
+                state.isAdminUnlocked = true; state.currentUserId = 'masroor';
+                renderAll(); showToast('Masroor Admin unlocked!', 'success');
+            } else { showToast('Wrong Admin PIN.', 'error'); }
         }
 
         async function verifyQueueItem(kind, id, approve) {
             if (!state.isAdminUnlocked || !currentUser || !db) return;
-            const colName = kind === 'expense' ? 'v2_expenses' : 'v2_reserves';
-            const ref = doc(db, 'artifacts', appId, 'public', 'data', colName, id);
-            if (approve) {
-                await updateDoc(ref, { status: 'verified' });
-                showToast('Verified & published!', 'success');
-            } else {
-                await deleteDoc(ref);
-                showToast('Entry rejected.', 'info');
-            }
+            const colMap = { expense: 'v2_expenses', reserve: 'v2_reserves', donation: 'v2_donations' };
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', colMap[kind] || 'v2_expenses', id);
+            if (approve) await updateDoc(ref, { status: 'verified' }); else await deleteDoc(ref);
+            showToast(approve ? 'Verified!' : 'Rejected.', 'info');
+        }
+
+        async function toggleEntryExemption(expenseId, memberId, isExempt) {
+            if (!state.isAdminUnlocked || !currentUser || !db) { renderAll(); return; }
+            const exp = state.expenses.find(x => x.id === expenseId);
+            if (!exp) return;
+            const s = new Set(exp.exemptMemberIds || []);
+            if (isExempt) s.add(memberId); else s.delete(memberId);
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'v2_expenses', expenseId), {
+                exemptMemberIds: Array.from(s)
+            });
+            showToast('Per-entry exemption updated!', 'info');
         }
 
         async function saveFixedMonthlyRates(e) {
             e.preventDefault();
-            if (!state.isAdminUnlocked || !currentUser || !db) {
-                showToast('Unlock Masroor Admin first.', 'error');
-                return;
-            }
-            const wifi = parseFloat(document.getElementById('admin-rate-wifi').value) || 0;
-            const gas = parseFloat(document.getElementById('admin-rate-gas').value) || 0;
-            const rent = parseFloat(document.getElementById('admin-rate-rent').value) || 0;
-
+            if (!state.isAdminUnlocked || !currentUser || !db) return;
             const updated = {
                 ...state.monthlyRates,
-                [state.selectedMonth]: { wifi, gas, rent }
+                [state.selectedMonth]: {
+                    wifi: parseFloat(document.getElementById('admin-rate-wifi').value) || 0,
+                    gas: parseFloat(document.getElementById('admin-rate-gas').value) || 0,
+                    rent: parseFloat(document.getElementById('admin-rate-rent').value) || 0
+                }
             };
             state.monthlyRates = updated;
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room'), { monthlyRates: updated }, { merge: true });
-            renderAll();
-            showToast('Monthly fixed amounts saved!', 'success');
+            showToast('Monthly rates saved!', 'success');
         }
 
-        async function toggleMemberExemption(memberId, section, isExempt) {
-            if (!state.isAdminUnlocked || !currentUser || !db) {
-                showToast('Unlock Masroor Admin first.', 'error');
-                renderAll();
-                return;
-            }
+        async function toggleMemberExemption(mid, sec, isExempt) {
+            if (!state.isAdminUnlocked || !currentUser || !db) { renderAll(); return; }
             const mEx = { ...(state.exemptions[state.selectedMonth] || {}) };
-            const currentList = new Set(mEx[memberId] || []);
-            if (isExempt) currentList.add(section);
-            else currentList.delete(section);
-            mEx[memberId] = Array.from(currentList);
-
+            const s = new Set(mEx[mid] || []);
+            if (isExempt) s.add(sec); else s.delete(sec);
+            mEx[mid] = Array.from(s);
             const updated = { ...state.exemptions, [state.selectedMonth]: mEx };
             state.exemptions = updated;
             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room'), { exemptions: updated }, { merge: true });
             renderAll();
-            showToast(`Updated ${section} exemption for ${getMember(memberId).name}.`, 'info');
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const borders = { success: 'border-emerald-500', error: 'border-rose-500', info: 'border-bagh-500' };
-            toast.className = `pointer-events-auto bg-slate-900 text-white border-l-4 ${borders[type] || borders.info} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold animate-fade-in`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 250);
-            }, 3000);
         }
 
         Object.assign(window, {
-            switchView,
-            toggleMobileSidebar,
-            changeSelectedCycle,
-            selectSection,
-            applyFixedRateToAmount,
-            toggleSourceMember,
-            handleAddExpenseSubmit,
-            handleAddReserveSubmit,
-            updateGatePinHint,
-            submitEntryGateLogin,
-            openPinLoginModal,
-            closePinLoginModal,
-            updatePinLoginHint,
-            submitMemberPinLogin,
-            quickSignInSelectedMember,
-            handleChangeOwnPin,
-            handleSaveAvatar,
-            openSelfSplitModal,
-            closeSelfSplitModal,
-            updateSelfSplitPreview,
-            submitSelfSplitTransfer,
-            handleAddPrivateDebt,
-            unlockMasroorInline,
-            lockMasroorAdmin,
-            verifyQueueItem,
-            saveFixedMonthlyRates,
-            toggleMemberExemption
+            updateGatePinHint, submitEntryGateLogin, openSwitchMember, switchView, toggleMobileSidebar,
+            changeSelectedCycle, toggleBaithulGrocerySelect, toggleExpenseSourceUI, selectSection,
+            applyFixedRateToAmount, handleAddExpenseSubmit, handleAddReserveSubmit, handleAddDonationSubmit,
+            handleChangeOwnPin, unlockMasroorInline, verifyQueueItem, saveFixedMonthlyRates,
+            toggleMemberExemption, toggleEntryExemption
         });
 
         window.addEventListener('DOMContentLoaded', () => {
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('exp-date').value = today;
             document.getElementById('res-date').value = today;
+            document.getElementById('don-date').value = today;
             renderAll();
             initFirebase();
         });
