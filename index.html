@@ -48,6 +48,91 @@
     <!-- Toast Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+    <!-- Custom Confirmation Modal (No browser confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 animate-fade-in">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Remove Verified Entry?</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6 leading-relaxed">Are you sure you want to remove this verified entry?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition">Remove Entry</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Split / Transfer Verified Entry Modal -->
+    <div id="transfer-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                        <i class="fa-solid fa-code-branch text-lg"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Split / Transfer Entry</h3>
+                        <p class="text-xs text-slate-500">Transfer part or all of a verified entry to another roommate</p>
+                    </div>
+                </div>
+                <button onclick="closeTransferModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1 mb-4">
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Current Owner:</span>
+                    <strong id="transfer-from-name" class="text-slate-900">—</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Entry Details:</span>
+                    <strong id="transfer-entry-desc" class="text-slate-800 truncate max-w-[210px]">—</strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Verified Amount:</span>
+                    <strong id="transfer-orig-amount" class="text-indigo-700">0.00 EGP</strong>
+                </div>
+            </div>
+
+            <form onsubmit="submitTransferEntry(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Transfer To Roommate *</label>
+                    <select id="transfer-to-member" required onchange="updateTransferPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Amount to Transfer (EGP) *</label>
+                    <div class="relative">
+                        <input type="number" id="transfer-amount-input" step="0.01" min="0.01" required oninput="updateTransferPreview()"
+                            class="w-full pl-3.5 pr-12 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-extrabold">
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">EGP</span>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs space-y-1.5">
+                    <p class="font-bold text-indigo-900 uppercase text-[10px] tracking-wider">Result After Split / Transfer:</p>
+                    <div class="flex justify-between text-slate-700">
+                        <span id="transfer-preview-from-label">Original owner keeps:</span>
+                        <strong id="transfer-preview-from-val" class="text-slate-900">0.00 EGP</strong>
+                    </div>
+                    <div class="flex justify-between text-indigo-800">
+                        <span id="transfer-preview-to-label">Recipient gets:</span>
+                        <strong id="transfer-preview-to-val" class="text-indigo-700">0.00 EGP</strong>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeTransferModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                        <i class="fa-solid fa-check mr-1"></i> Confirm Transfer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Full-Screen PIN Login Preface -->
     <div id="entry-login-screen" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 animate-fade-in">
@@ -502,6 +587,7 @@
                                         <th class="py-2.5 px-3">Note</th>
                                         <th class="py-2.5 px-3 text-right">Amount</th>
                                         <th class="py-2.5 px-3 text-center">Status</th>
+                                        <th class="py-2.5 px-3 text-center">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="reserve-table-body" class="divide-y divide-slate-200"></tbody>
@@ -522,6 +608,7 @@
                                             <th class="py-2.5 px-3">Note</th>
                                             <th class="py-2.5 px-3 text-right">Amount</th>
                                             <th class="py-2.5 px-3 text-center">Status</th>
+                                            <th class="py-2.5 px-3 text-center">Admin</th>
                                         </tr>
                                     </thead>
                                     <tbody id="donations-table-body" class="divide-y divide-amber-100"></tbody>
@@ -578,26 +665,28 @@
                         </div>
                     </div>
                 </div>
-            </section>
 
-            <!-- VIEW 7: MONTH-END SETTLEMENT -->
-            <section id="view-settlement" class="view-section hidden space-y-6 animate-fade-in">
-                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
-                    <h2 class="text-lg font-extrabold text-slate-900">Month-End Section & Settlement Calculation</h2>
-                    <div id="settlement-transfers-box" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                <!-- Verified Entries Manager (Masroor Admin: Split/Transfer or Remove Verified Entries) -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Verified Entries Ledger (Transfer & Remove)</h3>
+                            <p class="text-xs text-slate-500">Transfer part/all of a verified entry to another member, or remove a verified entry if needed (Masroor Admin).</p>
+                        </div>
+                    </div>
                     <div class="overflow-x-auto rounded-xl border border-slate-200">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                    <th class="py-3 px-4">Roommate</th>
-                                    <th class="py-3 px-4 text-right">Pocket Paid</th>
-                                    <th class="py-3 px-4 text-right">Reserve Credit</th>
-                                    <th class="py-3 px-4 text-right">Obligation Share</th>
-                                    <th class="py-3 px-4 text-right">Net Balance</th>
-                                    <th class="py-3 px-4 text-right">Rollover Next Mo</th>
+                                    <th class="py-2.5 px-3">Date</th>
+                                    <th class="py-2.5 px-3">Section & Source</th>
+                                    <th class="py-2.5 px-3">Contributor</th>
+                                    <th class="py-2.5 px-3">Note</th>
+                                    <th class="py-2.5 px-3 text-right">Amount</th>
+                                    <th class="py-2.5 px-3 text-center">Transfer / Remove</th>
                                 </tr>
                             </thead>
-                            <tbody id="settlement-matrix-body" class="divide-y divide-slate-200"></tbody>
+                            <tbody id="admin-verified-expenses-body" class="divide-y divide-slate-200"></tbody>
                         </table>
                     </div>
                 </div>
@@ -671,398 +760,23 @@
             donations: [],
             expenses: [],
             reserves: [],
-            debts: []
+            debts: [],
+            transferContext: null
         };
-
-        MEMBERS.forEach(m => {
-            state.memberPins[m.id] = '1111';
-            state.memberAvatars[m.id] = {
-                label: m.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(),
-                bgClass: m.color
-            };
-        });
-
-        function setSyncBadge(mode, text) {
-            const dot = document.getElementById('live-sync-dot');
-            const label = document.getElementById('live-sync-text');
-            if (!dot || !label) return;
-            label.textContent = text;
-            dot.className = mode === 'live'
-                ? 'w-2 h-2 rounded-full bg-emerald-500'
-                : (mode === 'error' ? 'w-2 h-2 rounded-full bg-rose-500' : 'w-2 h-2 rounded-full bg-amber-500 animate-pulse');
-        }
-
-        async function initFirebase() {
-            try {
-                app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-                onAuthStateChanged(auth, (user) => {
-                    if (!user) return;
-                    currentUser = user;
-                    setSyncBadge('live', 'Live Sync');
-                    attachListeners();
-                });
-            } catch (err) {
-                console.error(err);
-                setSyncBadge('error', 'Sync Error');
-            }
-        }
-
-        function attachListeners() {
-            if (!currentUser || !db) return;
-            onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room'), (snap) => {
-                if (snap.exists()) {
-                    const d = snap.data();
-                    if (d.adminPin) state.adminPin = d.adminPin;
-                    if (d.memberPins) state.memberPins = { ...state.memberPins, ...d.memberPins };
-                    if (d.memberAvatars) state.memberAvatars = { ...state.memberAvatars, ...d.memberAvatars };
-                    if (d.monthlyRates) state.monthlyRates = d.monthlyRates;
-                    if (d.exemptions) state.exemptions = d.exemptions;
-                }
-                renderAll();
-            }, () => setSyncBadge('error', 'Sync Error'));
-
-            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses'), (snap) => {
-                state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                renderAll();
-            }, () => setSyncBadge('error', 'Sync Error'));
-
-            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_reserves'), (snap) => {
-                state.reserves = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                renderAll();
-            }, () => setSyncBadge('error', 'Sync Error'));
-
-            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_debts'), (snap) => {
-                state.debts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                renderAll();
-            }, () => setSyncBadge('error', 'Sync Error'));
-
-            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_donations'), (snap) => {
-                state.donations = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                renderAll();
-            }, () => setSyncBadge('error', 'Sync Error'));
-        }
-
-        function getMember(id) { return MEMBERS.find(m => m.id === id) || MEMBERS[0]; }
-        function formatEGP(val) { return `${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EGP`; }
-        function escapeHtml(str) {
-            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        }
-        function getMonthKeyFromDate(d) { return (!d || d.length < 7) ? getCurrentMonthKey() : d.slice(0, 7); }
-        function isMemberExempt(mk, mid, sec) { return (state.exemptions?.[mk]?.[mid] || []).includes(sec); }
-
-        function computeMonthCalculations(mk) {
-            const monthExpenses = state.expenses.filter(e => getMonthKeyFromDate(e.date) === mk);
-            const verifiedExpenses = monthExpenses.filter(e => e.status === 'verified');
-            const pendingExpenses = monthExpenses.filter(e => e.status === 'pending');
-
-            const monthReserves = state.reserves.filter(r => getMonthKeyFromDate(r.date) === mk);
-            const verifiedReserves = monthReserves.filter(r => r.status === 'verified');
-            const pendingReserves = monthReserves.filter(r => r.status === 'pending');
-
-            const monthDonations = state.donations.filter(d => getMonthKeyFromDate(d.date) === mk);
-            const verifiedDonations = monthDonations.filter(d => d.status === 'verified');
-            const pendingDonations = monthDonations.filter(d => d.status === 'pending');
-
-            const totalDonationVerified = verifiedDonations.reduce((a, b) => a + Number(b.amount), 0);
-            const totalDonationSpent = verifiedExpenses
-                .filter(e => e.paymentSource === 'Donation Fund')
-                .reduce((a, b) => a + Number(b.amount), 0);
-            const donationBalanceRemaining = Math.max(0, Math.round((totalDonationVerified - totalDonationSpent) * 100) / 100);
-
-            const sectionTotals = { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 };
-            const sectionEntryCounts = { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 };
-
-            const groceryTotals = {
-                Tomato: 0, Onion: 0, Potato: 0, Garlic: 0, Ginger: 0,
-                Sugar: 0, Salt: 0, Milk: 0, Egg: 0, Others: 0
-            };
-            const groceryCounts = { ...groceryTotals };
-
-            const wifiUsageLogs = [];
-
-            verifiedExpenses.forEach(e => {
-                const amt = Number(e.amount);
-                if (sectionTotals[e.section] !== undefined) {
-                    sectionTotals[e.section] += amt;
-                    sectionEntryCounts[e.section] += 1;
-                }
-                if (e.section === 'Baithul Maal' && e.baithulType === 'Groceries') {
-                    const gKey = Object.prototype.hasOwnProperty.call(groceryTotals, e.groceryItem) ? e.groceryItem : 'Others';
-                    groceryTotals[gKey] += amt;
-                    groceryCounts[gKey] += 1;
-                }
-                if (e.section === 'Wi-Fi' && Number(e.wifiGb) > 0 && e.wifiStart && e.wifiEnd) {
-                    const d1 = new Date(e.wifiStart + 'T00:00:00');
-                    const d2 = new Date(e.wifiEnd + 'T00:00:00');
-                    const days = Math.max(1, Math.round((d2 - d1) / 86400000));
-                    const gb = Number(e.wifiGb);
-                    const exemptIds = new Set(e.exemptMemberIds || []);
-                    const activeCount = Math.max(1, MEMBERS.filter(m => !isMemberExempt(mk, m.id, 'Wi-Fi') && !exemptIds.has(m.id)).length);
-                    wifiUsageLogs.push({
-                        gb, days,
-                        roomDailyGb: gb / days,
-                        memberDailyGb: (gb / days) / activeCount,
-                        note: e.note || `${gb} GB pack`
-                    });
-                }
-            });
-
-            const memberStats = {};
-            MEMBERS.forEach(m => {
-                memberStats[m.id] = {
-                    member: m,
-                    sectionContributions: { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 },
-                    pocketPaid: 0, reserveDeposits: 0, reserveUsed: 0,
-                    obligationShare: 0, netBalance: 0, rolloverNextMonth: 0
-                };
-            });
-
-            verifiedExpenses.forEach(e => {
-                const amt = Number(e.amount);
-                const pid = e.contributorId || e.submittedById;
-                // Donation Fund is an external gift held by Masroor and does not credit any member's personal contribution
-                if (e.paymentSource !== 'Donation Fund' && memberStats[pid]) {
-                    memberStats[pid].sectionContributions[e.section] += amt;
-                    if (e.paymentSource === 'Reserve Money') memberStats[pid].reserveUsed += amt;
-                    else memberStats[pid].pocketPaid += amt;
-                }
-            });
-
-            verifiedReserves.forEach(r => {
-                if (memberStats[r.memberId]) memberStats[r.memberId].reserveDeposits += Number(r.amount);
-            });
-
-            // Obligation share per entry: Donation Fund entries reduce shared room burden without inflating member contribution;
-            // Wi-Fi & Gas also honor per-entry exemptions set by Masroor.
-            verifiedExpenses.forEach(e => {
-                if (e.paymentSource === 'Donation Fund') return;
-                const amt = Number(e.amount);
-                const entryExempt = new Set(e.exemptMemberIds || []);
-                const eligible = MEMBERS.filter(m => !isMemberExempt(mk, m.id, e.section) && !entryExempt.has(m.id));
-                const per = amt / (eligible.length || MEMBERS.length);
-                eligible.forEach(m => { memberStats[m.id].obligationShare += per; });
-            });
-
-            Object.values(memberStats).forEach(ms => {
-                ms.netBalance = Math.round(((ms.pocketPaid + ms.reserveDeposits) - ms.obligationShare) * 100) / 100;
-                if (Math.abs(ms.netBalance) < 0.05) ms.netBalance = 0;
-                ms.rolloverNextMonth = Math.max(0, Math.round((ms.reserveDeposits - ms.reserveUsed) * 100) / 100);
-            });
-
-            const debtors = [], creditors = [];
-            Object.values(memberStats).forEach(ms => {
-                if (ms.netBalance < -0.05) debtors.push({ name: ms.member.name, amount: Math.abs(ms.netBalance) });
-                else if (ms.netBalance > 0.05) creditors.push({ name: ms.member.name, amount: ms.netBalance });
-            });
-            debtors.sort((a, b) => b.amount - a.amount);
-            creditors.sort((a, b) => b.amount - a.amount);
-
-            const transfers = [];
-            let i = 0, j = 0;
-            while (i < debtors.length && j < creditors.length) {
-                const amt = Math.min(debtors[i].amount, creditors[j].amount);
-                if (amt >= 0.05) transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(amt * 100) / 100 });
-                debtors[i].amount -= amt; creditors[j].amount -= amt;
-                if (debtors[i].amount < 0.05) i++;
-                if (creditors[j].amount < 0.05) j++;
-            }
-
-            const grossVerified = Object.values(sectionTotals).reduce((a, b) => a + b, 0);
-            const totalVerified = Math.max(0, grossVerified - totalDonationVerified);
-
-            return {
-                monthExpenses, verifiedExpenses, pendingExpenses,
-                monthReserves, verifiedReserves, pendingReserves,
-                monthDonations, verifiedDonations, pendingDonations,
-                totalDonationVerified, totalDonationSpent, donationBalanceRemaining,
-                sectionTotals, sectionEntryCounts,
-                groceryTotals, groceryCounts, wifiUsageLogs,
-                grossVerified, totalVerified,
-                totalReserveVerified: verifiedReserves.reduce((a, b) => a + Number(b.amount), 0),
-                totalReserveRollover: Object.values(memberStats).reduce((a, b) => a + b.rolloverNextMonth, 0),
-                memberStats, transfers
-            };
-        }
-
-        function renderPerEntryExemptionCheckboxes() {
-            const sec = document.getElementById('exp-section')?.value;
-            const box = document.getElementById('per-entry-exemption-box');
-            const title = document.getElementById('per-entry-exemption-title');
-            const wrap = document.getElementById('per-entry-exemption-checks');
-            if (!box || !wrap) return;
-
-            const showForSection = state.isAdminUnlocked && (sec === 'Wi-Fi' || sec === 'Gas');
-            box.classList.toggle('hidden', !showForSection);
-            if (!showForSection) return;
-
-            const checkedIds = new Set(Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value));
-            title.textContent = `Exempt Members From This ${sec} Recharge / Refill (Masroor)`;
-            wrap.innerHTML = MEMBERS.map(m => `
-                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-[11px] font-bold text-amber-950 cursor-pointer">
-                    <input type="checkbox" value="${m.id}" ${checkedIds.has(m.id) ? 'checked' : ''}>
-                    <span>${escapeHtml(m.name)}</span>
-                </label>
-            `).join('');
-        }
-
-        function renderAll() {
-            const gateEl = document.getElementById('entry-login-screen');
-            const gateSel = document.getElementById('gate-member-select');
-            const opts = MEMBERS.map(m => `<option value="${m.id}">${m.name}${m.id === 'masroor' ? ' (Admin)' : ''}</option>`).join('');
-            if (gateSel) {
-                const prev = gateSel.value;
-                gateSel.innerHTML = `<option value="" disabled ${!prev ? 'selected' : ''}>-- Select your name --</option>` + opts;
-                if (prev) gateSel.value = prev;
-            }
-            if (gateEl) {
-                gateEl.classList.toggle('hidden', state.isAuthenticated);
-                gateEl.classList.toggle('flex', !state.isAuthenticated);
-            }
-            if (!state.isAuthenticated || !state.currentUserId) return;
-
-            const user = getMember(state.currentUserId);
-            const av = state.memberAvatars[user.id] || { label: user.name[0], bgClass: user.color };
-            document.getElementById('header-user-avatar').className = `w-6 h-6 rounded-full ${av.bgClass} text-white text-[10px] flex items-center justify-center font-extrabold`;
-            document.getElementById('header-user-avatar').textContent = av.label;
-            document.getElementById('header-user-name').textContent = user.name;
-            document.getElementById('dash-user-avatar').className = `w-10 h-10 rounded-xl ${av.bgClass} text-white font-extrabold text-xs flex items-center justify-center shrink-0`;
-            document.getElementById('dash-user-avatar').textContent = av.label;
-            document.getElementById('dash-user-name').textContent = user.name;
-            document.getElementById('dash-user-role').textContent = user.id === 'masroor' ? (state.isAdminUnlocked ? 'Admin (Unlocked)' : 'Admin (Locked)') : 'Roommate';
-
-            const expContrib = document.getElementById('exp-contributor');
-            const prevContrib = expContrib.value;
-            expContrib.innerHTML = opts;
-            expContrib.value = prevContrib || state.currentUserId;
-
-            const resMember = document.getElementById('res-member');
-            const prevRes = resMember.value;
-            resMember.innerHTML = opts;
-            resMember.value = prevRes || state.currentUserId;
-
-            renderPerEntryExemptionCheckboxes();
-
-            const monthSel = document.getElementById('cycle-selector');
-            const mSet = new Set([getCurrentMonthKey(), state.selectedMonth]);
-            monthSel.innerHTML = Array.from(mSet).sort().reverse().map(mk => `<option value="${mk}">${formatMonthLabel(mk)}</option>`).join('');
-            monthSel.value = state.selectedMonth;
-
-            document.getElementById('sidebar-members-list').innerHTML = MEMBERS.map(m => {
-                const mav = state.memberAvatars[m.id] || { label: m.name[0], bgClass: m.color };
-                return `<button onclick="state.selectedProfileId='${m.id}'; switchView('profile');" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition text-left">
-                    <span class="flex items-center gap-2 truncate">
-                        <span class="w-5 h-5 rounded-full ${mav.bgClass} text-white text-[9px] font-extrabold flex items-center justify-center shrink-0">${mav.label}</span>
-                        <span class="font-semibold text-slate-700 truncate">${escapeHtml(m.name)}</span>
-                    </span>
-                    ${m.id === 'masroor' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">Admin</span>' : ''}
-                </button>`;
-            }).join('');
-
-            const calc = computeMonthCalculations(state.selectedMonth);
-            document.getElementById('nav-pending-count').textContent = calc.pendingExpenses.length + calc.pendingReserves.length + calc.pendingDonations.length;
-
-            // Home Preface + Version 1 Analytics
-            document.getElementById('home-cycle-subtitle').textContent = `${formatMonthLabel(state.selectedMonth)} • Pocket money primary • Reserve rolls over • Donations held by Masroor`;
-            document.getElementById('home-donation-remaining').textContent = formatEGP(calc.donationBalanceRemaining);
-            document.getElementById('home-grand-total').textContent = formatEGP(calc.totalVerified);
-
-            document.getElementById('home-four-sections-grid').innerHTML = SECTIONS.map(sec => {
-                const meta = SECTION_META[sec];
-                return `<div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between gap-4">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-11 h-11 rounded-xl ${meta.badge} flex items-center justify-center text-lg"><i class="fa-solid ${meta.icon}"></i></div>
-                            <div><h3 class="text-base font-extrabold text-slate-900">${sec}</h3><p class="text-xs text-slate-500">${meta.desc}</p></div>
-                        </div>
-                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">${calc.sectionEntryCounts[sec]} entries</span>
-                    </div>
-                    <div class="pt-3 border-t border-slate-100 flex items-end justify-between">
-                        <span class="text-[10px] font-bold uppercase text-slate-400">Verified Total</span>
-                        <span class="text-xl font-extrabold text-slate-900">${formatEGP(calc.sectionTotals[sec])}</span>
-                    </div>
-                </div>`;
-            }).join('');
-
-            const sortedSecs = Object.entries(calc.sectionTotals).sort((a, b) => b[1] - a[1]);
-            const highSec = sortedSecs[0];
-            const lowSec = sortedSecs[sortedSecs.length - 1];
-            document.getElementById('home-stat-highest-sec').textContent = highSec && highSec[1] > 0 ? highSec[0] : '—';
-            document.getElementById('home-stat-highest-sec-sub').textContent = highSec && highSec[1] > 0 ? `${formatEGP(highSec[1])} (${calc.grossVerified > 0 ? Math.round((highSec[1] / calc.grossVerified) * 100) : 0}%)` : 'No verified expenses yet';
-            document.getElementById('home-stat-lowest-sec').textContent = lowSec && calc.grossVerified > 0 ? lowSec[0] : '—';
-            document.getElementById('home-stat-lowest-sec-sub').textContent = lowSec && calc.grossVerified > 0 ? `${formatEGP(lowSec[1])} (${Math.round((lowSec[1] / calc.grossVerified) * 100)}%)` : 'No verified expenses yet';
-
-            const sortedGroceries = Object.entries(calc.groceryTotals).sort((a, b) => b[1] - a[1]);
-            if (sortedGroceries[0] && sortedGroceries[0][1] > 0) {
-                const [gName, gVal] = sortedGroceries[0];
-                document.getElementById('home-stat-top-grocery').textContent = gName;
-                document.getElementById('home-stat-top-grocery-sub').textContent = `${formatEGP(gVal)} (${calc.groceryCounts[gName]} purchase${calc.groceryCounts[gName] === 1 ? '' : 's'})`;
-            } else {
-                document.getElementById('home-stat-top-grocery').textContent = '—';
-                document.getElementById('home-stat-top-grocery-sub').textContent = 'Tag grocery items in Add Expense';
-            }
-
-            document.getElementById('home-section-bars').innerHTML = SECTIONS.map(sec => {
-                const val = calc.sectionTotals[sec];
-                const pct = calc.grossVerified > 0 ? Math.min(100, Math.round((val / calc.grossVerified) * 100)) : 0;
-                const eligibleCount = Math.max(1, MEMBERS.filter(m => !isMemberExempt(state.selectedMonth, m.id, sec)).length);
-                return `<div class="space-y-1 text-xs">
-                    <div class="flex justify-between font-bold text-slate-800">
-                        <span>${sec} <span class="text-slate-400 font-normal">(${formatEGP(val / eligibleCount)} / active member)</span></span>
-                        <span>${formatEGP(val)} (${pct}%)</span>
-                    </div>
-                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-bagh-600 rounded-full" style="width:${pct}%"></div></div>
-                </div>`;
-            }).join('');
-
-            const maxGrocVal = Math.max(1, ...sortedGroceries.map(([, v]) => v));
-            document.getElementById('home-grocery-bars').innerHTML = sortedGroceries.slice(0, 6).map(([item, val]) => {
-                const pct = Math.round((val / maxGrocVal) * 100);
-                return `<div class="space-y-1 text-xs">
-                    <div class="flex justify-between font-semibold text-slate-700"><span>${item}</span><span class="font-bold text-slate-900">${formatEGP(val)}</span></div>
-                    <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-amber-500 rounded-full" style="width:${pct}%"></div></div>
-                </div>`;
-            }).join('');
-
-            const avgMemberDaily = calc.wifiUsageLogs.length
-                ? (calc.wifiUsageLogs.reduce((a, b) => a + b.memberDailyGb, 0) / calc.wifiUsageLogs.length)
-                : 0;
-            document.getElementById('home-wifi-daily-badge').textContent = `${avgMemberDaily.toFixed(2)} GB / member / day`;
-            document.getElementById('home-wifi-usage-list').innerHTML = calc.wifiUsageLogs.length
-                ? calc.wifiUsageLogs.map(w => `<div class="p-3 rounded-xl bg-cyan-50/50 border border-cyan-200 flex flex-wrap items-center justify-between gap-2">
-                    <span><strong>${escapeHtml(w.note)}</strong> (${w.gb} GB over ${w.days} days)</span>
-                    <span class="font-extrabold text-cyan-800">${w.memberDailyGb.toFixed(2)} GB/member/day (${w.roomDailyGb.toFixed(2)} GB/day room)</span>
-                </div>`).join('')
-                : '<p class="text-slate-400">Add a Wi-Fi entry with GB pack & start/end dates to track daily GB usage per member.</p>';
-
-            // Profiles
-            document.getElementById('profile-member-tabs').innerHTML = MEMBERS.map(m => {
-                const mav = state.memberAvatars[m.id] || { label: m.name[0], bgClass: m.color };
-                const active = m.id === state.selectedProfileId;
-                return `<button onclick="state.selectedProfileId='${m.id}'; renderAll();" class="p-2.5 rounded-xl border text-center flex flex-col items-center ${active ? 'border-bagh-600 bg-bagh-50' : 'border-slate-200 bg-white'}">
-                    <span class="w-8 h-8 rounded-full ${mav.bgClass} text-white text-xs font-extrabold flex items-center justify-center mb-1">${mav.label}</span>
-                    <span class="text-xs font-bold text-slate-900 truncate w-full">${escapeHtml(m.name)}</span>
-                </button>`;
-            }).join('');
-
-            const pMember = getMember(state.selectedProfileId);
-            const pStats = calc.memberStats[pMember.id];
-            const owesMe = [];
-            const iOwe = [];
-            if (pStats.netBalance > 0.05) {
-                calc.transfers.filter(t => t.to === pMember.name).forEach(t => owesMe.push(`${t.from} owes ${pMember.name} ${formatEGP(t.amount)}`));
-            } else if (pStats.netBalance < -0.05) {
-                calc.transfers.filter(t => t.from === pMember.name).forEach(t => iOwe.push(`${pMember.name} owes ${t.to} ${formatEGP(t.amount)}`));
-            }
+// ... existing code ... -->
             const personalDebts = state.debts
                 .filter(d => d.lenderId === state.currentUserId || d.borrowerId === state.currentUserId)
                 .filter(d => d.lenderId === pMember.id || d.borrowerId === pMember.id);
+
+            const memberVerifiedExpenses = calc.verifiedExpenses.filter(e =>
+                e.paymentSource !== 'Donation Fund' &&
+                (e.contributorId || e.submittedById) === pMember.id &&
+                Number(e.amount) > 0.01
+            );
+            const memberVerifiedReserves = calc.verifiedReserves.filter(r =>
+                r.memberId === pMember.id && Number(r.amount) > 0.01
+            );
+            const canTransferProfileEntries = state.isAdminUnlocked || pMember.id === state.currentUserId;
 
             document.getElementById('personal-profile-container').innerHTML = `<div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -1088,6 +802,66 @@
                         <span class="text-base font-extrabold text-slate-900">${formatEGP(pStats.sectionContributions[sec])}</span>
                     </div>`).join('')}
                 </div>
+
+                <!-- Verified Contributions (Transfer / Split & Admin Remove) -->
+                <div class="pt-4 border-t border-slate-100 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-extrabold text-slate-900">Verified Contributions by ${escapeHtml(pMember.name)}</h4>
+                        <span class="text-[11px] text-slate-500">Transfer part or all to another roommate</span>
+                    </div>
+                    ${(memberVerifiedExpenses.length === 0 && memberVerifiedReserves.length === 0)
+                        ? '<p class="text-xs text-slate-400">No verified entries for this member in the selected month.</p>'
+                        : `<div class="space-y-2 text-xs">
+                            ${memberVerifiedExpenses.map(e => `
+                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <span class="font-bold text-slate-900">${escapeHtml(e.section)}</span>
+                                        <span class="text-slate-400 mx-1">•</span>
+                                        <span class="text-slate-600">${escapeHtml(e.paymentSource)}</span>
+                                        <span class="text-slate-400 ml-1.5">${e.date}</span>
+                                        ${e.note ? `<span class="block text-slate-500">${escapeHtml(e.note)}</span>` : ''}
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <strong class="text-slate-900">${formatEGP(e.amount)}</strong>
+                                        ${canTransferProfileEntries ? `
+                                            <button onclick="openTransferModal('expense','${e.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-bold transition">
+                                                <i class="fa-solid fa-code-branch mr-1"></i> Transfer
+                                            </button>
+                                        ` : ''}
+                                        ${state.isAdminUnlocked ? `
+                                            <button onclick="promptRemoveVerifiedEntry('expense','${e.id}')" title="Remove verified entry (Admin)" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold transition">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                            ${memberVerifiedReserves.map(r => `
+                                <div class="p-3 rounded-xl bg-indigo-50/40 border border-indigo-200/80 flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <span class="font-bold text-indigo-900">Reserve Money Deposit</span>
+                                        <span class="text-slate-400 ml-1.5">${r.date}</span>
+                                        ${r.note ? `<span class="block text-slate-500">${escapeHtml(r.note)}</span>` : ''}
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <strong class="text-indigo-700">${formatEGP(r.amount)}</strong>
+                                        ${canTransferProfileEntries ? `
+                                            <button onclick="openTransferModal('reserve','${r.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-bold transition">
+                                                <i class="fa-solid fa-code-branch mr-1"></i> Transfer
+                                            </button>
+                                        ` : ''}
+                                        ${state.isAdminUnlocked ? `
+                                            <button onclick="promptRemoveVerifiedEntry('reserve','${r.id}')" title="Remove verified reserve entry (Admin)" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold transition">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        ` : ''}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>`
+                    }
+                </div>
+
                 <div class="pt-4 border-t border-slate-100 space-y-3">
                     <div>
                         <h4 class="text-sm font-extrabold text-slate-900">Personal Debt Records (Two-Party Only)</h4>
@@ -1114,27 +888,22 @@
                             <input type="text" id="pdebt-note" placeholder="Note" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
                             <button type="submit" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">Record Debt</button>
                         </div>
-                    </form>
-                    <div class="space-y-2 text-xs">
-                        ${personalDebts.length ? personalDebts.map(d => `<div class="p-3 rounded-xl bg-indigo-50/40 border border-indigo-200/70 flex items-center justify-between">
-                            <div><strong>${escapeHtml(getMember(d.lenderId).name)}</strong> lent to <strong>${escapeHtml(getMember(d.borrowerId).name)}</strong> • ${d.date}${d.note ? ` • ${escapeHtml(d.note)}` : ''}</div>
-                            <strong class="text-indigo-700">${formatEGP(d.amount)}</strong>
-                        </div>`).join('') : '<p class="text-slate-400">No personal debt records visible to you here.</p>'}
-                    </div>
-                </div>
-            </div>`;
-
-            // Reserve & Room Fund Donations
-            document.getElementById('reserve-summary-cards').innerHTML = `
-                <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100"><span class="text-[10px] font-bold uppercase text-indigo-700 block">Verified Reserve</span><span class="text-lg font-extrabold">${formatEGP(calc.totalReserveVerified)}</span></div>
-                <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100"><span class="text-[10px] font-bold uppercase text-emerald-700 block">Rollover Next Mo</span><span class="text-lg font-extrabold">${formatEGP(calc.totalReserveRollover)}</span></div>
-                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200"><span class="text-[10px] font-bold uppercase text-amber-800 block">Donation Pool (Masroor)</span><span class="text-lg font-extrabold text-amber-900">${formatEGP(calc.donationBalanceRemaining)}</span></div>
-            `;
-            document.getElementById('reserve-table-body').innerHTML = calc.monthReserves.length ? calc.monthReserves.map(r => `<tr>
-                <td class="py-2.5 px-3">${r.date}</td><td class="py-2.5 px-3 font-bold">${escapeHtml(getMember(r.memberId).name)}</td>
-                <td class="py-2.5 px-3">${escapeHtml(r.note || '—')}</td><td class="py-2.5 px-3 text-right font-extrabold text-indigo-700">${formatEGP(r.amount)}</td>
-                <td class="py-2.5 px-3 text-center">${r.status}</td>
-            </tr>`).join('') : '<tr><td colspan="5" class="py-6 text-center text-slate-400">No reserve entries this month.</td></tr>';
+            document.getElementById('reserve-table-body').innerHTML = calc.monthReserves.length ? calc.monthReserves.map(r => {
+                const canTransfer = r.status === 'verified' && Number(r.amount) > 0.01 && (state.isAdminUnlocked || r.memberId === state.currentUserId);
+                const canRemove = r.status === 'verified' && state.isAdminUnlocked;
+                return `<tr>
+                    <td class="py-2.5 px-3">${r.date}</td><td class="py-2.5 px-3 font-bold">${escapeHtml(getMember(r.memberId).name)}</td>
+                    <td class="py-2.5 px-3">${escapeHtml(r.note || '—')}</td><td class="py-2.5 px-3 text-right font-extrabold text-indigo-700">${formatEGP(r.amount)}</td>
+                    <td class="py-2.5 px-3 text-center">${r.status}</td>
+                    <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                            ${canTransfer ? `<button onclick="openTransferModal('reserve','${r.id}')" class="px-2 py-1 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold">Transfer</button>` : ''}
+                            ${canRemove ? `<button onclick="promptRemoveVerifiedEntry('reserve','${r.id}')" title="Remove verified entry" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                            ${(!canTransfer && !canRemove) ? '<span class="text-slate-300">—</span>' : ''}
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('') : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No reserve entries this month.</td></tr>';
 
             document.getElementById('donation-balance-pill').textContent = `Held by Masroor: ${formatEGP(calc.donationBalanceRemaining)} (of ${formatEGP(calc.totalDonationVerified)})`;
             document.getElementById('donations-table-body').innerHTML = calc.monthDonations.length ? calc.monthDonations.map(d => `<tr>
@@ -1143,7 +912,12 @@
                 <td class="py-2.5 px-3">${escapeHtml(d.note || '—')}</td>
                 <td class="py-2.5 px-3 text-right font-extrabold text-amber-800">${formatEGP(d.amount)}</td>
                 <td class="py-2.5 px-3 text-center">${d.status}</td>
-            </tr>`).join('') : '<tr><td colspan="5" class="py-5 text-center text-slate-400">No external room fund donations this month.</td></tr>';
+                <td class="py-2.5 px-3 text-center">
+                    ${(d.status === 'verified' && state.isAdminUnlocked)
+                        ? `<button onclick="promptRemoveVerifiedEntry('donation','${d.id}')" title="Remove verified donation" class="px-2 py-1 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold"><i class="fa-solid fa-trash-can"></i></button>`
+                        : '<span class="text-slate-300">—</span>'}
+                </td>
+            </tr>`).join('') : '<tr><td colspan="6" class="py-5 text-center text-slate-400">No external room fund donations this month.</td></tr>';
 
             // Queue
             const qItems = [
@@ -1201,6 +975,39 @@
                 }).join('')
                 : '<p class="text-xs text-slate-400">No Wi-Fi or Gas entries in this month yet.</p>';
 
+            // Admin Verified Entries Ledger (Transfer & Remove Verified Entries)
+            const verifiedBody = document.getElementById('admin-verified-expenses-body');
+            if (verifiedBody) {
+                const sortedVerified = [...calc.verifiedExpenses].sort((a, b) => b.date.localeCompare(a.date));
+                verifiedBody.innerHTML = sortedVerified.length ? sortedVerified.map(e => {
+                    const ownerId = e.contributorId || e.submittedById;
+                    const ownerLabel = e.paymentSource === 'Donation Fund' ? 'Donation Fund (Masroor)' : getMember(ownerId).name;
+                    const canTransfer = e.paymentSource !== 'Donation Fund' && Number(e.amount) > 0.01 && (state.isAdminUnlocked || ownerId === state.currentUserId);
+                    return `<tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${e.date}</td>
+                        <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(e.section)} <span class="text-slate-400 font-normal">(${escapeHtml(e.paymentSource)})</span></td>
+                        <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(ownerLabel)}</td>
+                        <td class="py-2.5 px-3 text-slate-500">${escapeHtml(e.note || '—')}</td>
+                        <td class="py-2.5 px-3 text-right font-extrabold text-slate-900 whitespace-nowrap">${formatEGP(e.amount)}</td>
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                ${canTransfer ? `
+                                    <button onclick="openTransferModal('expense','${e.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-bold transition">
+                                        <i class="fa-solid fa-code-branch mr-1"></i> Transfer
+                                    </button>
+                                ` : ''}
+                                ${state.isAdminUnlocked ? `
+                                    <button onclick="promptRemoveVerifiedEntry('expense','${e.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold transition">
+                                        <i class="fa-solid fa-trash-can mr-1"></i> Remove
+                                    </button>
+                                ` : ''}
+                                ${(!canTransfer && !state.isAdminUnlocked) ? '<span class="text-slate-300">—</span>' : ''}
+                            </div>
+                        </td>
+                    </tr>`;
+                }).join('') : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No verified expense entries in this month yet.</td></tr>';
+            }
+
             // Settlement
             document.getElementById('settlement-transfers-box').innerHTML = calc.transfers.length
                 ? calc.transfers.map(t => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex justify-between text-xs"><span><strong>${escapeHtml(t.from)}</strong> pays <strong>${escapeHtml(t.to)}</strong></span><strong>${formatEGP(t.amount)}</strong></div>`).join('')
@@ -1223,6 +1030,177 @@
             t.textContent = msg;
             c.appendChild(t);
             setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 250); }, 2800);
+        }
+
+        function showConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const close = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+            okBtn.onclick = () => { close(); onConfirm(); };
+            cancelBtn.onclick = close;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // =========================================================================
+        // SPLIT / TRANSFER VERIFIED ENTRY WORKFLOW
+        // =========================================================================
+        function openTransferModal(kind, id) {
+            const record = kind === 'reserve'
+                ? state.reserves.find(r => r.id === id)
+                : state.expenses.find(e => e.id === id);
+            if (!record || record.status !== 'verified') return;
+
+            const fromMemberId = kind === 'reserve' ? record.memberId : (record.contributorId || record.submittedById);
+            if (!state.isAdminUnlocked && fromMemberId !== state.currentUserId) {
+                showToast('You can only transfer your own verified entries.', 'error');
+                return;
+            }
+
+            state.transferContext = { kind, record, fromMemberId };
+            document.getElementById('transfer-from-name').textContent = getMember(fromMemberId).name;
+            document.getElementById('transfer-entry-desc').textContent = kind === 'reserve'
+                ? `Reserve Money (${record.date})`
+                : `${record.section} • ${record.paymentSource} (${record.date})`;
+            document.getElementById('transfer-orig-amount').textContent = formatEGP(record.amount);
+
+            const toSel = document.getElementById('transfer-to-member');
+            toSel.innerHTML = MEMBERS
+                .filter(m => m.id !== fromMemberId)
+                .map(m => `<option value="${m.id}">${m.name}</option>`)
+                .join('');
+
+            const halfAmt = Math.round((Number(record.amount) / 2) * 100) / 100;
+            const amtInput = document.getElementById('transfer-amount-input');
+            amtInput.max = Number(record.amount);
+            amtInput.value = halfAmt > 0 ? halfAmt : Number(record.amount);
+
+            updateTransferPreview();
+            const modal = document.getElementById('transfer-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTransferModal() {
+            const modal = document.getElementById('transfer-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            state.transferContext = null;
+        }
+
+        function updateTransferPreview() {
+            if (!state.transferContext) return;
+            const { record, fromMemberId } = state.transferContext;
+            const origAmt = Number(record.amount);
+            const transferAmt = parseFloat(document.getElementById('transfer-amount-input').value) || 0;
+            const remAmt = Math.max(0, Math.round((origAmt - transferAmt) * 100) / 100);
+            const toMemberId = document.getElementById('transfer-to-member').value;
+
+            document.getElementById('transfer-preview-from-label').textContent = `${getMember(fromMemberId).name} keeps:`;
+            document.getElementById('transfer-preview-from-val').textContent = formatEGP(remAmt);
+            document.getElementById('transfer-preview-to-label').textContent = `${getMember(toMemberId).name} gets:`;
+            document.getElementById('transfer-preview-to-val').textContent = formatEGP(transferAmt);
+        }
+
+        async function submitTransferEntry(e) {
+            e.preventDefault();
+            if (!state.transferContext || !currentUser || !db) return;
+
+            const { kind, record, fromMemberId } = state.transferContext;
+            const origAmt = Number(record.amount);
+            const transferAmt = Math.round((parseFloat(document.getElementById('transfer-amount-input').value) || 0) * 100) / 100;
+            const toMemberId = document.getElementById('transfer-to-member').value;
+
+            if (transferAmt <= 0 || transferAmt > origAmt) {
+                showToast(`Enter an amount between 0.01 and ${origAmt.toFixed(2)} EGP.`, 'error');
+                return;
+            }
+
+            const remAmt = Math.round((origAmt - transferAmt) * 100) / 100;
+            const tag = `Transferred ${transferAmt.toFixed(0)} EGP from ${getMember(fromMemberId).name}`;
+
+            try {
+                if (kind === 'reserve') {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'v2_reserves');
+                    const origRef = doc(db, 'artifacts', appId, 'public', 'data', 'v2_reserves', record.id);
+
+                    await addDoc(colRef, {
+                        memberId: toMemberId,
+                        amount: transferAmt,
+                        date: record.date,
+                        note: record.note ? `${record.note} (${tag})` : tag,
+                        status: 'verified',
+                        createdAt: new Date().toISOString()
+                    });
+
+                    if (remAmt <= 0.009) await deleteDoc(origRef);
+                    else await updateDoc(origRef, { amount: remAmt });
+                } else {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses');
+                    const origRef = doc(db, 'artifacts', appId, 'public', 'data', 'v2_expenses', record.id);
+
+                    await addDoc(colRef, {
+                        section: record.section,
+                        baithulType: record.baithulType || null,
+                        groceryItem: record.groceryItem || null,
+                        wifiGb: record.wifiGb || null,
+                        wifiStart: record.wifiStart || null,
+                        wifiEnd: record.wifiEnd || null,
+                        paymentSource: record.paymentSource,
+                        contributorId: toMemberId,
+                        submittedById: record.submittedById || state.currentUserId,
+                        exemptMemberIds: record.exemptMemberIds || [],
+                        date: record.date,
+                        amount: transferAmt,
+                        note: record.note ? `${record.note} (${tag})` : tag,
+                        status: 'verified',
+                        createdAt: new Date().toISOString()
+                    });
+
+                    if (remAmt <= 0.009) await deleteDoc(origRef);
+                    else await updateDoc(origRef, { amount: remAmt });
+                }
+
+                closeTransferModal();
+                showToast(`Transferred ${formatEGP(transferAmt)} to ${getMember(toMemberId).name}!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Failed to transfer entry.', 'error');
+            }
+        }
+
+        // =========================================================================
+        // ADMIN REMOVE VERIFIED ENTRY (MASROOR ONLY)
+        // =========================================================================
+        function promptRemoveVerifiedEntry(kind, id) {
+            if (!state.isAdminUnlocked) {
+                showToast('Only Masroor Admin can remove verified entries.', 'error');
+                return;
+            }
+            const colMap = { expense: 'v2_expenses', reserve: 'v2_reserves', donation: 'v2_donations' };
+            const labelMap = { expense: 'verified expense entry', reserve: 'verified reserve entry', donation: 'verified donation entry' };
+
+            showConfirmModal(
+                'Remove Verified Entry?',
+                `Are you sure Masroor wants to permanently remove this ${labelMap[kind] || 'entry'}? Totals and member balances will recalculate immediately.`,
+                async () => {
+                    if (!currentUser || !db || !state.isAdminUnlocked) return;
+                    try {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', colMap[kind], id));
+                        showToast('Verified entry removed!', 'info');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Failed to remove verified entry.', 'error');
+                    }
+                }
+            );
         }
 
         function updateGatePinHint() {
@@ -1486,7 +1464,8 @@
             changeSelectedCycle, toggleBaithulGrocerySelect, toggleExpenseSourceUI, selectSection,
             applyFixedRateToAmount, handleAddExpenseSubmit, handleAddReserveSubmit, handleAddDonationSubmit,
             handleChangeOwnPin, handleAddPersonalDebt, unlockMasroorInline, verifyQueueItem, saveFixedMonthlyRates,
-            toggleMemberExemption, toggleEntryExemption
+            toggleMemberExemption, toggleEntryExemption, openTransferModal, closeTransferModal,
+            updateTransferPreview, submitTransferEntry, promptRemoveVerifiedEntry
         });
 
         window.addEventListener('DOMContentLoaded', () => {
