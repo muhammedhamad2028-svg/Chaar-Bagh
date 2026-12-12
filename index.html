@@ -397,9 +397,7 @@
                                 <span id="per-entry-exemption-title" class="text-xs font-extrabold text-amber-950">Exempt Members From This Specific Recharge/Refill</span>
                                 <span class="text-[10px] font-bold text-amber-700">Non-exempt split this entry</span>
                             </div>
-                            <div id="per-entry-exemption-checks" class="flex flex-wrap gap-2">
-                                <!-- Populated dynamically -->
-                            </div>
+                            <div id="per-entry-exemption-checks" class="flex flex-wrap gap-2"></div>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -488,22 +486,6 @@
                     </div>
                     <div id="home-wifi-usage-list" class="space-y-2 text-xs"></div>
                 </div>
-            </section>
-
-            <!-- VIEW 2: HOME PREFACE -->
-            <section id="view-home" class="view-section hidden space-y-6 animate-fade-in">
-                <div class="bg-gradient-to-r from-bagh-900 via-bagh-800 to-teal-800 text-white rounded-2xl p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-bagh-100 text-[11px] font-bold uppercase tracking-wider">Home Preface</span>
-                        <h2 class="text-2xl font-extrabold mt-1">Chaar Bagh Four-Section Status</h2>
-                        <p id="home-cycle-subtitle" class="text-xs text-bagh-100 mt-1">Month: —</p>
-                    </div>
-                    <div class="bg-white/10 rounded-2xl px-4 py-3 border border-white/15 text-right">
-                        <span class="text-[10px] uppercase tracking-wider text-bagh-200 block font-bold">Total Verified</span>
-                        <span id="home-grand-total" class="text-xl font-extrabold">0.00 EGP</span>
-                    </div>
-                </div>
-                <div id="home-four-sections-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </section>
 
             <!-- VIEW 3: PERSONAL PROFILES -->
@@ -692,6 +674,32 @@
                 </div>
             </section>
 
+            <!-- VIEW 7: MONTH-END SPLIT & SETTLEMENT -->
+            <section id="view-settlement" class="view-section hidden space-y-6 animate-fade-in">
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900">Month-End Section & Settlement Calculation</h2>
+                        <p class="text-xs text-slate-500">Includes Pocket Money, Reserve Money rollover, external Donation Fund deductions, and per-entry Wi-Fi/Gas exemptions.</p>
+                    </div>
+                    <div id="settlement-transfers-box" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 px-4">Roommate</th>
+                                    <th class="py-3 px-4 text-right">Pocket Paid</th>
+                                    <th class="py-3 px-4 text-right">Reserve Credit</th>
+                                    <th class="py-3 px-4 text-right">Obligation Share</th>
+                                    <th class="py-3 px-4 text-right">Net Balance</th>
+                                    <th class="py-3 px-4 text-right">Rollover Next Mo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="settlement-matrix-body" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
         </main>
     </div>
 
@@ -763,7 +771,389 @@
             debts: [],
             transferContext: null
         };
-// ... existing code ... -->
+
+        function setSyncBadge(mode, text) {
+            const dot = document.getElementById('live-sync-dot');
+            const label = document.getElementById('live-sync-text');
+            if (!dot || !label) return;
+            label.textContent = text;
+            dot.className = mode === 'live'
+                ? 'w-2 h-2 rounded-full bg-emerald-500'
+                : (mode === 'error' ? 'w-2 h-2 rounded-full bg-rose-500' : 'w-2 h-2 rounded-full bg-amber-500 animate-pulse');
+        }
+
+        async function initFirebase() {
+            MEMBERS.forEach(m => {
+                if (!state.memberPins[m.id]) state.memberPins[m.id] = '1111';
+            });
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                onAuthStateChanged(auth, (user) => {
+                    if (!user) return;
+                    currentUser = user;
+                    setSyncBadge('live', 'Live Sync');
+                    attachListeners();
+                });
+            } catch (err) {
+                console.error(err);
+                setSyncBadge('error', 'Sync Error');
+            }
+        }
+
+        function attachListeners() {
+            const cfgRef = doc(db, 'artifacts', appId, 'public', 'data', 'v2_config', 'room');
+            onSnapshot(cfgRef, (snap) => {
+                if (snap.exists()) {
+                    const d = snap.data();
+                    if (d.adminPin) state.adminPin = d.adminPin;
+                    if (d.memberPins) state.memberPins = { ...state.memberPins, ...d.memberPins };
+                    if (d.monthlyRates) state.monthlyRates = d.monthlyRates;
+                    if (d.exemptions) state.exemptions = d.exemptions;
+                }
+                renderAll();
+            });
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_expenses'), (snap) => {
+                state.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            });
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_reserves'), (snap) => {
+                state.reserves = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            });
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_donations'), (snap) => {
+                state.donations = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            });
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'v2_debts'), (snap) => {
+                state.debts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            });
+        }
+
+        function getMonthKeyFromDate(d) {
+            return (!d || d.length < 7) ? getCurrentMonthKey() : d.slice(0, 7);
+        }
+        function getMember(id) {
+            return MEMBERS.find(m => m.id === id) || MEMBERS[0];
+        }
+        function formatEGP(val) {
+            return `${Number(val || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} EGP`;
+        }
+        function escapeHtml(s) {
+            return s ? String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;') : '';
+        }
+        function isMemberExempt(mk, mid, sec) {
+            return (state.exemptions?.[mk]?.[mid] || []).includes(sec);
+        }
+
+        function computeMonthCalculations(mk) {
+            const monthExpenses = state.expenses.filter(e => getMonthKeyFromDate(e.date) === mk);
+            const verifiedExpenses = monthExpenses.filter(e => e.status === 'verified');
+            const pendingExpenses = monthExpenses.filter(e => e.status === 'pending');
+
+            const monthReserves = state.reserves.filter(r => getMonthKeyFromDate(r.date) === mk);
+            const verifiedReserves = monthReserves.filter(r => r.status === 'verified');
+            const pendingReserves = monthReserves.filter(r => r.status === 'pending');
+
+            const monthDonations = state.donations.filter(d => getMonthKeyFromDate(d.date) === mk);
+            const verifiedDonations = monthDonations.filter(d => d.status === 'verified');
+            const pendingDonations = monthDonations.filter(d => d.status === 'pending');
+
+            const sectionTotals = { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 };
+            const sectionCounts = { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 };
+            const groceryTotals = {};
+            const groceryCounts = {};
+            const wifiLogs = [];
+            let totalWifiGb = 0, totalWifiDays = 0;
+
+            const memberStats = {};
+            MEMBERS.forEach(m => {
+                memberStats[m.id] = {
+                    member: m,
+                    sectionContributions: { 'Baithul Maal': 0, 'Wi-Fi': 0, 'Gas': 0, 'Room Rent': 0 },
+                    pocketPaid: 0,
+                    reserveDeposits: 0,
+                    reserveUsed: 0,
+                    obligationShare: 0,
+                    netBalance: 0,
+                    rolloverNextMonth: 0
+                };
+            });
+
+            let donationSpentTotal = 0;
+
+            verifiedExpenses.forEach(e => {
+                const amt = Number(e.amount);
+                const isFromDonation = e.paymentSource === 'Donation Fund';
+                if (isFromDonation) donationSpentTotal += amt;
+
+                if (sectionTotals[e.section] !== undefined) {
+                    sectionTotals[e.section] += amt;
+                    sectionCounts[e.section] += 1;
+                }
+
+                if (e.section === 'Baithul Maal' && e.groceryItem) {
+                    groceryTotals[e.groceryItem] = (groceryTotals[e.groceryItem] || 0) + amt;
+                    groceryCounts[e.groceryItem] = (groceryCounts[e.groceryItem] || 0) + 1;
+                }
+
+                if (e.section === 'Wi-Fi' && Number(e.wifiGb) > 0) {
+                    const gb = Number(e.wifiGb);
+                    let days = 15;
+                    if (e.wifiStart && e.wifiEnd) {
+                        const diff = Math.round((new Date(e.wifiEnd + 'T00:00:00') - new Date(e.wifiStart + 'T00:00:00')) / 86400000);
+                        days = diff > 0 ? diff : 1;
+                    }
+                    const entryExempt = new Set(e.exemptMemberIds || []);
+                    const activeCount = MEMBERS.filter(m => !isMemberExempt(mk, m.id, 'Wi-Fi') && !entryExempt.has(m.id)).length || MEMBERS.length;
+                    const roomDaily = gb / days;
+                    const memberDaily = roomDaily / activeCount;
+                    totalWifiGb += gb;
+                    totalWifiDays += days;
+                    wifiLogs.push({ ...e, gb, days, roomDaily, memberDaily, activeCount });
+                }
+
+                const payerId = e.contributorId || e.submittedById;
+                if (!isFromDonation && memberStats[payerId]) {
+                    memberStats[payerId].sectionContributions[e.section] += amt;
+                    if (e.paymentSource === 'Reserve Money') memberStats[payerId].reserveUsed += amt;
+                    else memberStats[payerId].pocketPaid += amt;
+                }
+
+                const entryExempt = new Set(e.exemptMemberIds || []);
+                const eligible = MEMBERS.filter(m => !isMemberExempt(mk, m.id, e.section) && !entryExempt.has(m.id));
+                const divisor = eligible.length > 0 ? eligible.length : MEMBERS.length;
+                const netChargeable = isFromDonation ? 0 : amt;
+                const perEligible = netChargeable / divisor;
+                eligible.forEach(m => {
+                    memberStats[m.id].obligationShare += perEligible;
+                });
+            });
+
+            verifiedReserves.forEach(r => {
+                if (memberStats[r.memberId]) memberStats[r.memberId].reserveDeposits += Number(r.amount);
+            });
+
+            Object.values(memberStats).forEach(ms => {
+                const credit = ms.pocketPaid + ms.reserveDeposits;
+                ms.netBalance = Math.round((credit - ms.obligationShare) * 100) / 100;
+                if (Math.abs(ms.netBalance) < 0.05) ms.netBalance = 0;
+                ms.rolloverNextMonth = Math.round(Math.max(0, ms.reserveDeposits - ms.reserveUsed) * 100) / 100;
+            });
+
+            const debtors = [], creditors = [];
+            Object.values(memberStats).forEach(ms => {
+                if (ms.netBalance < -0.05) debtors.push({ name: ms.member.name, amount: Math.abs(ms.netBalance) });
+                else if (ms.netBalance > 0.05) creditors.push({ name: ms.member.name, amount: ms.netBalance });
+            });
+            debtors.sort((a, b) => b.amount - a.amount);
+            creditors.sort((a, b) => b.amount - a.amount);
+
+            const transfers = [];
+            let i = 0, j = 0;
+            while (i < debtors.length && j < creditors.length) {
+                const amt = Math.min(debtors[i].amount, creditors[j].amount);
+                if (amt >= 0.05) transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(amt * 100) / 100 });
+                debtors[i].amount = Math.round((debtors[i].amount - amt) * 100) / 100;
+                creditors[j].amount = Math.round((creditors[j].amount - amt) * 100) / 100;
+                if (debtors[i].amount < 0.05) i++;
+                if (creditors[j].amount < 0.05) j++;
+            }
+
+            const totalDonationVerified = verifiedDonations.reduce((a, b) => a + Number(b.amount), 0);
+            const donationBalanceRemaining = Math.max(0, totalDonationVerified - donationSpentTotal);
+            const grossTotalVerified = Object.values(sectionTotals).reduce((a, b) => a + b, 0);
+            const netRoomSpend = Math.max(0, grossTotalVerified - donationSpentTotal);
+            const avgMemberWifiDailyGb = totalWifiDays > 0 ? (totalWifiGb / totalWifiDays) / MEMBERS.length : 0;
+
+            return {
+                monthExpenses, verifiedExpenses, pendingExpenses,
+                monthReserves, verifiedReserves, pendingReserves,
+                monthDonations, verifiedDonations, pendingDonations,
+                sectionTotals, sectionCounts, groceryTotals, groceryCounts,
+                wifiLogs, avgMemberWifiDailyGb,
+                totalDonationVerified, donationSpentTotal, donationBalanceRemaining,
+                grossTotalVerified, netRoomSpend,
+                totalReserveVerified: verifiedReserves.reduce((a, b) => a + Number(b.amount), 0),
+                totalReserveRollover: Object.values(memberStats).reduce((a, b) => a + b.rolloverNextMonth, 0),
+                memberStats, transfers
+            };
+        }
+
+        function renderPerEntryExemptionCheckboxes() {
+            const sec = document.getElementById('exp-section')?.value;
+            const box = document.getElementById('per-entry-exemption-box');
+            const checks = document.getElementById('per-entry-exemption-checks');
+            if (!box || !checks) return;
+
+            const show = state.isAdminUnlocked && (sec === 'Wi-Fi' || sec === 'Gas');
+            box.classList.toggle('hidden', !show);
+            if (!show) return;
+
+            const prevChecked = new Set(Array.from(checks.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value));
+            document.getElementById('per-entry-exemption-title').textContent = `Exempt Members From This Specific ${sec} Entry (Masroor Admin)`;
+            checks.innerHTML = MEMBERS.map(m => `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-amber-200 text-xs font-semibold cursor-pointer">
+                    <input type="checkbox" value="${m.id}" ${prevChecked.has(m.id) ? 'checked' : ''}>
+                    <span>${escapeHtml(m.name)}</span>
+                </label>
+            `).join('');
+        }
+
+        function renderAll() {
+            const monthSet = new Set([getCurrentMonthKey()]);
+            state.expenses.forEach(e => monthSet.add(getMonthKeyFromDate(e.date)));
+            state.reserves.forEach(r => monthSet.add(getMonthKeyFromDate(r.date)));
+            state.donations.forEach(d => monthSet.add(getMonthKeyFromDate(d.date)));
+            const months = Array.from(monthSet).sort().reverse();
+            const cycleSel = document.getElementById('cycle-selector');
+            cycleSel.innerHTML = months.map(mk => `<option value="${mk}">${formatMonthLabel(mk)}</option>`).join('');
+            cycleSel.value = state.selectedMonth;
+
+            const opts = MEMBERS.map(m => `<option value="${m.id}">${m.name}${m.id === 'masroor' ? ' (Admin)' : ''}</option>`).join('');
+            const gateSel = document.getElementById('gate-member-select');
+            const prevGate = gateSel.value;
+            gateSel.innerHTML = `<option value="" disabled ${!prevGate ? 'selected' : ''}>-- Select your name --</option>` + opts;
+            if (prevGate) gateSel.value = prevGate;
+
+            const gateEl = document.getElementById('entry-login-screen');
+            gateEl.classList.toggle('hidden', state.isAuthenticated);
+            gateEl.classList.toggle('flex', !state.isAuthenticated);
+
+            if (!state.isAuthenticated || !state.currentUserId) return;
+
+            const user = getMember(state.currentUserId);
+            document.getElementById('header-user-name').textContent = user.name;
+            document.getElementById('header-user-avatar').textContent = user.name.charAt(0);
+            document.getElementById('dash-user-name').textContent = user.name;
+            document.getElementById('dash-user-avatar').textContent = user.name.charAt(0);
+            document.getElementById('dash-user-role').textContent = user.id === 'masroor' ? (state.isAdminUnlocked ? 'Admin (Unlocked)' : 'Admin') : 'Roommate';
+
+            const expContrib = document.getElementById('exp-contributor');
+            const prevContrib = expContrib.value;
+            expContrib.innerHTML = opts;
+            expContrib.value = prevContrib || state.currentUserId;
+
+            const resMem = document.getElementById('res-member');
+            const prevRes = resMem.value;
+            resMem.innerHTML = opts;
+            resMem.value = prevRes || state.currentUserId;
+
+            document.getElementById('sidebar-members-list').innerHTML = MEMBERS.map(m => `
+                <button onclick="state.selectedProfileId='${m.id}'; switchView('profile');" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-slate-100 text-left">
+                    <span class="font-semibold text-slate-700 truncate">${escapeHtml(m.name)}</span>
+                    ${m.id === 'masroor' ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">Admin</span>' : ''}
+                </button>
+            `).join('');
+
+            renderPerEntryExemptionCheckboxes();
+
+            const calc = computeMonthCalculations(state.selectedMonth);
+            document.getElementById('nav-pending-count').textContent = calc.pendingExpenses.length + calc.pendingReserves.length + calc.pendingDonations.length;
+
+            // Home Preface & Version 1 Analytics
+            document.getElementById('home-cycle-subtitle').textContent = `${formatMonthLabel(state.selectedMonth)} • Net room spend after external donations`;
+            document.getElementById('home-grand-total').textContent = formatEGP(calc.netRoomSpend);
+            document.getElementById('home-donation-remaining').textContent = formatEGP(calc.donationBalanceRemaining);
+
+            document.getElementById('home-four-sections-grid').innerHTML = SECTIONS.map(sec => {
+                const meta = SECTION_META[sec];
+                return `<div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex justify-between items-center">
+                    <div>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${meta.badge}">${sec}</span>
+                        <p class="text-xl font-extrabold text-slate-900 mt-2">${formatEGP(calc.sectionTotals[sec])}</p>
+                        <p class="text-xs text-slate-500">${calc.sectionCounts[sec]} entries</p>
+                    </div>
+                    <i class="fa-solid ${meta.icon} text-2xl text-slate-300"></i>
+                </div>`;
+            }).join('');
+
+            const secRanked = Object.entries(calc.sectionTotals).sort((a, b) => b[1] - a[1]);
+            const nonZeroSecs = secRanked.filter(([_, v]) => v > 0);
+            if (nonZeroSecs.length > 0 && calc.grossTotalVerified > 0) {
+                const [hName, hVal] = nonZeroSecs[0];
+                const [lName, lVal] = secRanked[secRanked.length - 1];
+                document.getElementById('home-stat-highest-sec').textContent = hName;
+                document.getElementById('home-stat-highest-sec-sub').textContent = `${formatEGP(hVal)} (${Math.round((hVal / calc.grossTotalVerified) * 100)}% of total)`;
+                document.getElementById('home-stat-lowest-sec').textContent = lName;
+                document.getElementById('home-stat-lowest-sec-sub').textContent = `${formatEGP(lVal)} (${Math.round((lVal / calc.grossTotalVerified) * 100)}% of total)`;
+            } else {
+                document.getElementById('home-stat-highest-sec').textContent = '—';
+                document.getElementById('home-stat-highest-sec-sub').textContent = '0.00 EGP';
+                document.getElementById('home-stat-lowest-sec').textContent = '—';
+                document.getElementById('home-stat-lowest-sec-sub').textContent = '0.00 EGP';
+            }
+
+            const grocRanked = Object.entries(calc.groceryTotals).sort((a, b) => b[1] - a[1]);
+            if (grocRanked.length > 0 && grocRanked[0][1] > 0) {
+                const [gName, gVal] = grocRanked[0];
+                const gCnt = calc.groceryCounts[gName] || 1;
+                document.getElementById('home-stat-top-grocery').textContent = gName;
+                document.getElementById('home-stat-top-grocery-sub').textContent = `${formatEGP(gVal)} (${gCnt} purchase${gCnt === 1 ? '' : 's'})`;
+            } else {
+                document.getElementById('home-stat-top-grocery').textContent = '—';
+                document.getElementById('home-stat-top-grocery-sub').textContent = 'No grocery items tagged yet';
+            }
+
+            document.getElementById('home-section-bars').innerHTML = secRanked.map(([sec, val]) => {
+                const pct = calc.grossTotalVerified > 0 ? Math.round((val / calc.grossTotalVerified) * 100) : 0;
+                return `<div>
+                    <div class="flex justify-between text-xs font-bold mb-1">
+                        <span>${sec}</span>
+                        <span>${formatEGP(val)} (${pct}%)</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                        <div class="h-full bg-bagh-600 rounded-full" style="width:${pct}%"></div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('home-grocery-bars').innerHTML = grocRanked.length
+                ? grocRanked.map(([item, val]) => {
+                    const maxG = grocRanked[0][1] || 1;
+                    const pct = Math.round((val / maxG) * 100);
+                    return `<div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span>${escapeHtml(item)}</span>
+                            <span class="font-bold">${formatEGP(val)} (${calc.groceryCounts[item] || 0}x)</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-amber-50 overflow-hidden">
+                            <div class="h-full bg-amber-500 rounded-full" style="width:${pct}%"></div>
+                        </div>
+                    </div>`;
+                }).join('')
+                : '<p class="text-xs text-slate-400">Tag grocery items in Baithul Maal to see item-wise analytics here.</p>';
+
+            document.getElementById('home-wifi-daily-badge').textContent = `${calc.avgMemberWifiDailyGb.toFixed(2)} GB / member / day`;
+            document.getElementById('home-wifi-usage-list').innerHTML = calc.wifiLogs.length
+                ? calc.wifiLogs.map(w => `<div class="p-3 rounded-xl bg-cyan-50/50 border border-cyan-200 flex flex-wrap justify-between gap-2">
+                    <span><strong>${w.gb} GB</strong> (${w.days} days • ${w.activeCount} active members)</span>
+                    <span class="font-extrabold text-cyan-800">${w.memberDaily.toFixed(2)} GB / member / day</span>
+                </div>`).join('')
+                : '<p class="text-slate-400">Add a Wi-Fi entry with GB quota and dates to track daily per-member GB consumption.</p>';
+
+            // Personal Profiles
+            document.getElementById('profile-member-tabs').innerHTML = MEMBERS.map(m => {
+                const active = m.id === state.selectedProfileId;
+                return `<button onclick="state.selectedProfileId='${m.id}'; renderAll();" class="p-2.5 rounded-xl border text-xs font-bold ${active ? 'border-bagh-600 bg-bagh-50 text-bagh-900' : 'border-slate-200 bg-white text-slate-700'}">${escapeHtml(m.name)}</button>`;
+            }).join('');
+
+            const pMember = getMember(state.selectedProfileId);
+            const pStats = calc.memberStats[pMember.id];
+            const owesMe = [];
+            const iOwe = [];
+            calc.transfers.forEach(t => {
+                if (t.to === pMember.name) owesMe.push(`${t.from} owes ${formatEGP(t.amount)}`);
+                if (t.from === pMember.name) iOwe.push(`Owes ${t.to} ${formatEGP(t.amount)}`);
+            });
+
             const personalDebts = state.debts
                 .filter(d => d.lenderId === state.currentUserId || d.borrowerId === state.currentUserId)
                 .filter(d => d.lenderId === pMember.id || d.borrowerId === pMember.id);
@@ -862,6 +1252,7 @@
                     }
                 </div>
 
+                <!-- Personal Debt Recording Option (Two-Party Only) -->
                 <div class="pt-4 border-t border-slate-100 space-y-3">
                     <div>
                         <h4 class="text-sm font-extrabold text-slate-900">Personal Debt Records (Two-Party Only)</h4>
@@ -888,6 +1279,24 @@
                             <input type="text" id="pdebt-note" placeholder="Note" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
                             <button type="submit" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold">Record Debt</button>
                         </div>
+                    </form>
+                    <div class="space-y-1.5 text-xs">
+                        ${personalDebts.length
+                            ? personalDebts.map(d => `<div class="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-200 flex justify-between">
+                                <span><strong>${escapeHtml(getMember(d.lenderId).name)}</strong> gave <strong>${escapeHtml(getMember(d.borrowerId).name)}</strong> ${d.note ? `(${escapeHtml(d.note)})` : ''}</span>
+                                <strong class="text-indigo-700">${formatEGP(d.amount)}</strong>
+                            </div>`).join('')
+                            : '<p class="text-slate-400">No personal debt records visible to you here.</p>'}
+                    </div>
+                </div>
+            </div>`;
+
+            // Reserve & External Donations
+            document.getElementById('reserve-summary-cards').innerHTML = `
+                <div class="p-3.5 rounded-xl bg-indigo-50"><span class="text-[10px] font-bold uppercase text-indigo-700 block">Verified Reserve</span><strong class="text-lg">${formatEGP(calc.totalReserveVerified)}</strong></div>
+                <div class="p-3.5 rounded-xl bg-emerald-50"><span class="text-[10px] font-bold uppercase text-emerald-700 block">Rollover Next Mo</span><strong class="text-lg">${formatEGP(calc.totalReserveRollover)}</strong></div>
+                <div class="p-3.5 rounded-xl bg-amber-50"><span class="text-[10px] font-bold uppercase text-amber-800 block">Donation Fund Left</span><strong class="text-lg text-amber-900">${formatEGP(calc.donationBalanceRemaining)}</strong></div>
+            `;
             document.getElementById('reserve-table-body').innerHTML = calc.monthReserves.length ? calc.monthReserves.map(r => {
                 const canTransfer = r.status === 'verified' && Number(r.amount) > 0.01 && (state.isAdminUnlocked || r.memberId === state.currentUserId);
                 const canRemove = r.status === 'verified' && state.isAdminUnlocked;
